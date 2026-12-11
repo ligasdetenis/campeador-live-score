@@ -1,8 +1,15 @@
 {
   "name": "campeador-live-score-worker",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.6.1",
   "type": "module",
-  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "check": "node --check src/index.js" },
-  "devDependencies": { "wrangler": "^4.0.0" }
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "node --check src/index.js",
+    "test": "node ../tests/worker.test.mjs && node ../tests/assign.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
 }

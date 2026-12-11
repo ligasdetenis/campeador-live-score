@@ -13,3 +13,8 @@ class_name = "CourtScoreRoom"
 [[migrations]]
 tag = "v1-score-room-sqlite"
 new_sqlite_classes = ["CourtScoreRoom"]
+
+# Binding privado: LIVE SCORE lee la API existente sin exponerla al navegador.
+[[services]]
+binding = "LEAGUE_API"
+service = "ct-campeador-api"

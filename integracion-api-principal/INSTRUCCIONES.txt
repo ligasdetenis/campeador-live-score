@@ -1,0 +1,19 @@
+INTEGRACIÓN PRIVADA DE RESERVAS · NO DESPLEGAR AUTOMÁTICAMENTE EN PRODUCCIÓN
+
+Se modifica SOLAMENTE el Worker ct-campeador-api (API principal) para añadir el endpoint interno readScoreToday, sin alterar los endpoints existentes.
+IMPORTANTE: utiliza la versión ACTUAL de API_WORKER/src/index.js de tu repositorio principal, NO una copia antigua.
+
+1. Haz copia de seguridad / crea una rama de pruebas del repositorio principal.
+2. Desde tu equipo, ejecuta:
+   node patch-api-readonly.mjs RUTA_DEL_REPOSITORIO_PRINCIPAL/API_WORKER/src/index.js
+   El script exige encontrar la estructura conocida, hace copia .backup-antes-score-readonly y se detiene si no coincide.
+3. Revisa el diff: solo debe aparecer el bloque `readScoreToday` antes de `read`.
+4. Configura en Cloudflare, como secreto del Worker principal ct-campeador-api, SCORE_BRIDGE_TOKEN con un secreto aleatorio >=32 caracteres.
+5. Configura EXACTAMENTE el MISMO secreto en el Worker SCORE ct-campeador-score-test. No lo introduzcas en GitHub ni en las tablets.
+6. Verifica que ct-campeador-score-test tiene un service binding llamado LEAGUE_API apuntando a ct-campeador-api (está definido en worker/wrangler.toml).
+7. Solo después de comprobar en TEST o revisar la modificación en un entorno seguro, despliega el Worker principal desde su mecanismo habitual, sin tocar su almacenamiento ni sus Durable Objects.
+8. En el panel admin.html de LIVE SCORE, pulsa "Consultar partidos oficiales de hoy". Se mostrarán exclusivamente enfrentamientos de fixtures que tengan reserva asociada cuya fecha sea hoy (Europe/Madrid). Hora/pista no restringen la selección.
+
+El endpoint exige el secreto interno y no devuelve perfiles, PIN, resultados ni registros privados. LIVE SCORE solo recibe id, jugadores, categoría, fecha, hora y pista reservada.
+NO compartas el secreto. NO modifiques wrangler de la API principal salvo que el sistema de despliegue actual lo exija. No cambies las vinculaciones de datos existentes.
+Si la API principal ha cambiado de estructura, detente: NO apliques el parche a ciegas.

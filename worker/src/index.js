@@ -1,9 +1,12 @@
-// CAMPEADOR LIVE SCORE · Fase 3 / v0.5.0
+// CAMPEADOR LIVE SCORE · Fase 4 / v0.6.1
 // Worker y Durable Object completamente independientes de la liga existente.
 import { DurableObject } from 'cloudflare:workers';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 const MAX_PAYLOAD = 30000;
+const MADRID_DAY=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const guestHex=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(x=>x.toString(16).padStart(2,'0')).join('');
+const secureCode=()=>{const v=new Uint8Array(32);crypto.getRandomValues(v);return Array.from(v).map(x=>x.toString(16).padStart(2,'0')).join('');};
 const clean = v => typeof v === 'string' ? v.trim() : '';
 const respond = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status, headers: {...JSON_HEADERS,...headers}});
 const fresh = court => ({ version:4, court, a: court===1?'JUGADOR DEMO A':'JUGADOR DEMO C', b:court===1?'JUGADOR DEMO B':'JUGADOR DEMO D', category:'PARTIDO DE PRUEBA', format:'super', state:'ready', startedAt:null,finishedAt:null,sets:[{a:0,b:0,tb:null}],updatedAt:null,lastSaveAt:null,outcome:'normal',retiredSide:null,winnerSide:null,history:[] });
@@ -101,14 +104,47 @@ function sanitizeState(obj){const v=structuredClone(obj);delete v.history;return
 export class CourtScoreRoom extends DurableObject {
  constructor(ctx,env){super(ctx,env);this.ctx=ctx;this.env=env;this.sql=ctx.storage.sql;
   this.sql.exec('CREATE TABLE IF NOT EXISTS courts (court INTEGER PRIMARY KEY, rev INTEGER NOT NULL, payload TEXT NOT NULL)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS guest_generation (court INTEGER PRIMARY KEY, generation INTEGER NOT NULL DEFAULT 0)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS guest_invites (code_hash TEXT PRIMARY KEY, court INTEGER NOT NULL, generation INTEGER NOT NULL, expires INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS guest_sessions (token_hash TEXT PRIMARY KEY, court INTEGER NOT NULL, generation INTEGER NOT NULL, expires INTEGER NOT NULL)');
+  for(const n of [1,2])this.sql.exec('INSERT OR IGNORE INTO guest_generation(court,generation) VALUES(?,0)',n);
   this.sql.exec('CREATE TABLE IF NOT EXISTS operations (op_id TEXT PRIMARY KEY, court INTEGER NOT NULL, revision INTEGER NOT NULL, response TEXT NOT NULL)');
   for(const n of [1,2])this.sql.exec('INSERT OR IGNORE INTO courts(court,rev,payload) VALUES(?,?,?)',n,0,JSON.stringify(fresh(n)));
  }
  read(court){const r=this.sql.exec('SELECT rev,payload FROM courts WHERE court=?',court).toArray()[0];return {revision:r.rev,model:JSON.parse(r.payload)};}
+
+ generation(court){return this.sql.exec('SELECT generation FROM guest_generation WHERE court=?',court).toArray()[0]?.generation??0;}
+ validGuestRow(row,court){return !!row&&row.court===court&&row.generation===this.generation(court)&&row.expires>Date.now()&&this.read(court).model.state==='playing';}
+ async guestAuthorized(token,court){if(!/^[a-f0-9]{64}$/.test(String(token||'')))return false;const hash=await guestHex(token);const row=this.sql.exec('SELECT court,generation,expires FROM guest_sessions WHERE token_hash=?',hash).toArray()[0];return this.validGuestRow(row,court);}
+ async guestAction(request,path){
+  const body=await request.json().catch(()=>({}));const court=Number(body.court);if(![1,2].includes(court))return respond({ok:false,error:'Pista incorrecta'},400);
+  if(path==='/internal/guest/invite'){
+   if(this.read(court).model.state!=='playing')return respond({ok:false,error:'Inicia el partido antes de generar el QR'},409);
+   this.sql.exec('DELETE FROM guest_invites WHERE expires<?',Date.now());this.sql.exec('DELETE FROM guest_sessions WHERE expires<?',Date.now());
+   const code=secureCode(),expires=Date.now()+10*60*1000;
+   this.sql.exec('INSERT INTO guest_invites(code_hash,court,generation,expires,used) VALUES(?,?,?,?,0)',await guestHex(code),court,this.generation(court),expires);
+   return respond({ok:true,court,code,expiresAt:new Date(expires).toISOString()});
+  }
+  if(path==='/internal/guest/revoke'){
+   this.ctx.storage.transactionSync(()=>{this.sql.exec('DELETE FROM guest_invites WHERE court=?',court);this.sql.exec('DELETE FROM guest_sessions WHERE court=?',court);});
+   return respond({ok:true,court,revoked:true});
+  }
+  if(path==='/internal/guest/claim'){
+   const code=String(body.code||'');if(!/^[a-f0-9]{64}$/.test(code))return respond({ok:false,error:'QR no válido'},400);
+   const hash=await guestHex(code);const row=this.sql.exec('SELECT court,generation,expires,used FROM guest_invites WHERE code_hash=?',hash).toArray()[0];
+   if(!row||row.court!==court||row.used||!this.validGuestRow(row,court))return respond({ok:false,error:'QR caducado, utilizado o partido no disponible'},403);
+   const session=secureCode(),expires=Math.min(Date.now()+120*60*1000,Date.now()+4*60*60*1000);
+   const sessionHash=await guestHex(session);
+   this.ctx.storage.transactionSync(()=>{const updated=this.sql.exec('UPDATE guest_invites SET used=1 WHERE code_hash=? AND used=0',hash);if(updated.rowsWritten!==1)throw Error('QR ya utilizado');this.sql.exec('INSERT INTO guest_sessions(token_hash,court,generation,expires) VALUES(?,?,?,?)',sessionHash,court,this.generation(court),expires);});
+   return respond({ok:true,court,token:session,expiresAt:new Date(expires).toISOString()});
+  }
+  return respond({ok:false,error:'Acción desconocida'},404);
+ }
  publicState(){return {ok:true,serverTime:new Date().toISOString(),courts:{'1':this.read(1),'2':this.read(2)}};}
  broadcast(state){const msg=JSON.stringify({type:'state',...state});for(const s of this.ctx.getWebSockets()){try{s.send(msg)}catch(e){}}}
  async fetch(request){const path=new URL(request.url).pathname;
   if(path==='/internal/state')return respond(this.publicState());
+  if(['/internal/guest/invite','/internal/guest/revoke','/internal/guest/claim'].includes(path))return this.guestAction(request,path);
   if(path==='/internal/ws'){
    if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return respond({ok:false,error:'WebSocket requerido'},426);
    const pair=new WebSocketPair(),client=pair[0],server=pair[1];this.ctx.acceptWebSocket(server);
@@ -118,12 +154,16 @@ export class CourtScoreRoom extends DurableObject {
   }
   if(path!=='/internal/command')return respond({ok:false,error:'No encontrado'},404);
   const payload=await request.json().catch(()=>({})),role=request.headers.get('x-ct-internal-role');
-  if(!['court1','court2','admin'].includes(role))return respond({ok:false,error:'No autorizado'},403);
+  if(!['court1','court2','admin','guest'].includes(role))return respond({ok:false,error:'No autorizado'},403);
   const court=Number(payload.court);
   if(court!==1&&court!==2)return respond({ok:false,error:'Pista no válida'},400);
-  if(role!=='admin'&&role!=='court'+court)return respond({ok:false,error:'Sin permisos para esta pista'},403);
+  if(role==='guest'&&!await this.guestAuthorized(request.headers.get('x-ct-internal-guest-token'),court))return respond({ok:false,error:'Acceso temporal caducado o revocado'},403);
+  if(role!=='admin'&&role!=='guest'&&role!=='court'+court)return respond({ok:false,error:'Sin permisos para esta pista'},403);
+  if(role==='guest'&&!['game','undo','tiebreak','finish','retirement'].includes(payload.kind))return respond({ok:false,error:'Acción no permitida desde el QR'},403);
+  if(role==='guest'&&payload.kind==='undo'&&this.read(court).model.history?.at(-1)?.state!=='playing')return respond({ok:false,error:'Un jugador no puede deshacer el inicio del partido'},403);
   if(!/^[a-zA-Z0-9_-]{10,90}$/.test(String(payload.opId||'')))return respond({ok:false,error:'Identificador de acción no válido'},400);
   const replay=this.sql.exec('SELECT response FROM operations WHERE op_id=?',payload.opId).toArray()[0];if(replay)return respond(JSON.parse(replay.response));
+  if(payload.kind==='assign'&&payload.model?.source==='liga'&&payload.model.fixtureId){const other=this.read(court===1?2:1).model;if(other.state!=='finished'&&other.fixtureId===payload.model.fixtureId)return respond({ok:false,error:'Este enfrentamiento ya está asignado a la otra pista'},409);}
   const before=this.read(court),expected=Number(payload.expectedRevision);
   if(!Number.isSafeInteger(expected)||expected<0)return respond({ok:false,error:'Versión obligatoria'},400);
   if(expected!==before.revision)return respond({ok:false,error:'Conflicto de versión',current:before,code:'CONFLICT'},409);
@@ -139,6 +179,8 @@ export class CourtScoreRoom extends DurableObject {
    this.sql.exec('UPDATE courts SET rev=?,payload=? WHERE court=? AND rev=?',revision,JSON.stringify(next),court,before.revision);
    this.sql.exec('INSERT INTO operations(op_id,court,revision,response) VALUES(?,?,?,?)',payload.opId,court,revision,JSON.stringify(answer));
   });
+  if(['finish','retirement','wo'].includes(payload.kind)){this.sql.exec('DELETE FROM guest_invites WHERE court=?',court);this.sql.exec('DELETE FROM guest_sessions WHERE court=?',court);}
+  if(payload.kind==='assign'){this.sql.exec('UPDATE guest_generation SET generation=generation+1 WHERE court=?',court);this.sql.exec('DELETE FROM guest_invites WHERE court=?',court);this.sql.exec('DELETE FROM guest_sessions WHERE court=?',court);}
   this.broadcast({ok:true,courts:{[String(court)]:{revision,model:next}},serverTime:now});
   return respond(answer);
  }
@@ -163,7 +205,7 @@ export default {
   if(origin&&!allow)return respond({ok:false,error:'Origen no autorizado'},403);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:allow||{}});
   const id=env.SCORE_ROOM.idFromName('CT_CAMPEADOR_SCORE_FASE3_TEST'),stub=env.SCORE_ROOM.get(id);
-  if(url.pathname==='/api/health')return respond({ok:true,service:'campeador-live-score-v0.6',scope:'independent-test'},200,allow||{});
+  if(url.pathname==='/api/health')return respond({ok:true,service:'campeador-live-score-v0.6.1',scope:'independent-test'},200,allow||{});
   if(url.pathname==='/api/state'&&request.method==='GET'){
    const result=await stub.fetch('https://internal/internal/state');return new Response(result.body,{status:result.status,headers:{...JSON_HEADERS,...(allow||{})}});
   }
@@ -171,12 +213,32 @@ export default {
    // WebSocket público y estrictamente de lectura. Sin comandos de escritura por este canal.
    return stub.fetch(new Request('https://internal/internal/ws',{headers:{Upgrade:'websocket'}}));
   }
+  if(url.pathname==='/api/fixtures/today'&&request.method==='GET'){
+   if(await roleOf(request,env)!=='admin')return respond({ok:false,error:'Solo administración puede consultar las reservas de liga'},403,allow||{});
+   if(!env.LEAGUE_API||!env.SCORE_BRIDGE_TOKEN)return respond({ok:false,error:'Falta configurar la conexión privada con la API de la liga; consulta LEEME'},503,allow||{});
+   try{
+    const date=MADRID_DAY();
+    const res=await env.LEAGUE_API.fetch('https://ct-campeador-api.internal/',{method:'POST',headers:{'content-type':'application/json','x-score-bridge':env.SCORE_BRIDGE_TOKEN},body:JSON.stringify({action:'readScoreToday',date})});
+    const data=await res.json();if(!res.ok||data.ok===false)return respond({ok:false,error:data.error||'La API de liga no ofrece aún la lectura privada (falta instalar el parche)'},503,allow||{});
+    // Filtrado defensivo adicional; NUNCA filtrar por hora o número de pista.
+    const matches=(Array.isArray(data.matches)?data.matches:[]).filter(x=>x.date===date&&x.booked===true).map(x=>({id:String(x.id).slice(0,120),a:String(x.a).slice(0,110),b:String(x.b).slice(0,110),category:String(x.category||'LIGA').slice(0,150),date,time:String(x.time||''),court:String(x.court||''),booked:true,source:'liga'}));
+    return respond({ok:true,date,matches,source:'ct-campeador-api'},200,allow||{});
+   }catch(e){return respond({ok:false,error:'No se ha podido consultar la API interna de la liga'},503,allow||{})}
+  }
+  if(url.pathname==='/api/guest/claim'&&request.method==='POST'){
+   const body=await request.json().catch(()=>({}));const result=await stub.fetch('https://internal/internal/guest/claim',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});return new Response(result.body,{status:result.status,headers:{...JSON_HEADERS,...(allow||{})}});
+  }
+  if(['/api/guest/invite','/api/guest/revoke'].includes(url.pathname)&&request.method==='POST'){
+   if(await roleOf(request,env)!=='admin')return respond({ok:false,error:'Solo administración puede generar o revocar un QR'},403,allow||{});
+   const raw=await request.text();if(raw.length>2048)return respond({ok:false,error:'Solicitud demasiado larga'},413,allow||{});
+   const result=await stub.fetch('https://internal/internal/guest/'+url.pathname.split('/').pop(),{method:'POST',headers:{'content-type':'application/json'},body:raw});return new Response(result.body,{status:result.status,headers:{...JSON_HEADERS,...(allow||{})}});
+  }
   if(url.pathname==='/api/command'&&request.method==='POST'){
-   const role=await roleOf(request,env);if(!role)return respond({ok:false,error:'Credencial de pista o administrador no válida'},401,allow||{});
+   let role=await roleOf(request,env);const guestToken=clean(request.headers.get('Authorization')).replace(/^Bearer\s+/i,'');if(!role&&/^[a-f0-9]{64}$/.test(guestToken))role='guest';if(!role)return respond({ok:false,error:'Credencial de pista, administrador o jugador no válida'},401,allow||{});
    const length=Number(request.headers.get('content-length')||0);if(length>MAX_PAYLOAD)return respond({ok:false,error:'Petición demasiado grande'},413,allow||{});
    const raw=await request.text();if(raw.length>MAX_PAYLOAD)return respond({ok:false,error:'Petición demasiado grande'},413,allow||{});
    let body;try{body=JSON.parse(raw)}catch{return respond({ok:false,error:'JSON incorrecto'},400,allow||{})}
-   const forwarded=await stub.fetch(new Request('https://internal/internal/command',{method:'POST',headers:{'content-type':'application/json','x-ct-internal-role':role},body:JSON.stringify(body)}));
+   const forwarded=await stub.fetch(new Request('https://internal/internal/command',{method:'POST',headers:{'content-type':'application/json','x-ct-internal-role':role,...(role==='guest'?{'x-ct-internal-guest-token':guestToken}:{})},body:JSON.stringify(body)}));
    return new Response(forwarded.body,{status:forwarded.status,headers:{...JSON_HEADERS,...(allow||{})}});
   }
   return respond({ok:false,error:'Endpoint inexistente'},404,allow||{});
