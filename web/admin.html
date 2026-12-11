@@ -22,9 +22,25 @@ function report(s){$('status').textContent=s}
 function assignReport(s,ok=false){const el=$('assignStatus');el.textContent=s;el.style.borderColor=ok?'#398857':'#be4552';el.style.background=ok?'#163324':'#371b25';el.scrollIntoView({behavior:'smooth',block:'nearest'});}function esc(s){return String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))}
 function url(){const s=$('api').value.trim().replace(/\/+$/,'');const u=new URL(s);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('URL HTTPS del Worker incorrecta');return s}
 async function call(path,opts={}){const res=await fetch(url()+path,{cache:'no-store',...opts});const data=await res.json().catch(()=>({ok:false,error:'Respuesta inesperada'}));if(!res.ok||data.ok===false){const err=Error(data.error||'HTTP '+res.status);err.status=res.status;err.data=data;throw err}return data}
-function courts(){if(!snapshot)return;$('courts').innerHTML=[1,2].map(n=>{const x=snapshot.courts?.[n],m=x?.model;if(!m)return'';return `<div class="card"><span class="tag">PISTA ${n} · ${esc(m.state)}</span><strong>${esc(m.a)} vs ${esc(m.b)}</strong><span>${esc(m.category)}</span><small>Revisión ${x.revision} · ${esc(m.format)}</small><button type="button" class="secondary tiny" onclick="document.getElementById('court').value='${n}';window.switchAdminTab('create');">Elegir esta pista</button></div>`}).join('')}
+function courts(){if(!snapshot)return;$('courts').innerHTML=[1,2].map(n=>{const x=snapshot.courts?.[n],m=x?.model;if(!m)return'';return `<div class="card"><span class="tag">PISTA ${n} · ${esc(m.state)}</span><strong>${esc(m.a)} vs ${esc(m.b)}</strong><span>${esc(m.category)}</span><small>Revisión ${x.revision} · ${esc(m.format)}</small><button type="button" class="secondary tiny" onclick="document.getElementById('court').value='${n}';window.switchAdminTab('create');">Elegir esta pista</button>${m.state==='playing'?`<button type="button" class="danger tiny" data-cancel-court="${n}">✕ Cancelar partido y liberar pista</button>`:''}</div>`}).join('')}
 async function fetchCourts(){snapshot=await call('/api/state');courts();report('✓ Servidor disponible · ambas pistas consultadas')}
-async function checkVersion(){const h=await call('/api/health');if(!['v0.6.3','v0.7'].some(v=>String(h.service||'').includes(v)))throw Error('El Worker sigue en '+String(h.service||'versión desconocida')+'. Ejecuta el despliegue del Worker V0.7 para poder gestionar encuentros.');return h;}
+$('courts').addEventListener('click',async e=>{
+ const btn=e.target.closest('[data-cancel-court]');if(!btn)return;
+ const n=Number(btn.dataset.cancelCourt);
+ if(!token||token.length<28){report('Conecta con ADMIN_TOKEN para liberar una pista.');document.querySelector('#connectionBox').open=true;return;}
+ try{
+  await fetchCourts();const active=snapshot.courts[n];
+  if(active.model.state!=='playing'){report('La Pista '+n+' ya no tiene un partido en juego.');return;}
+  const name=active.model.a+' vs '+active.model.b;
+  if(!confirm('¿CANCELAR ESTE PARTIDO DE PRUEBA?\n\nPISTA '+n+'\n'+name+'\n\nEl marcador desaparecerá de la TV, se liberará la pista y se revocarán los móviles asociados.\nEl resultado no se enviará a la liga.'))return;
+  btn.disabled=true;
+  await call('/api/admin/cancel',{method:'POST',headers:{'content-type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({court:n,expectedRevision:active.revision,confirm:true})});
+  await fetchCourts();await fetchFriendlies();
+  report('✓ Partido cancelado. Pista '+n+' disponible y accesos anteriores revocados.');
+ }catch(err){report('No se pudo liberar Pista '+n+': '+err.message);await fetchCourts().catch(()=>{});}finally{btn.disabled=false;}
+});
+
+async function checkVersion(){const h=await call('/api/health');if(!['v0.7.3'].some(v=>String(h.service||'').includes(v)))throw Error('El Worker sigue en '+String(h.service||'versión desconocida')+'. Ejecuta el despliegue del Worker V0.7.3 para poder gestionar encuentros.');return h;}
 $('connect').onclick=async()=>{token=$('token').value.trim();if(token.length<28){report('Credencial ADMIN_TOKEN obligatoria de 28 caracteres o más');return}try{await checkVersion();await fetchCourts();await fetchFriendlies();await fetchToday();document.body.classList.add('is-connected');document.querySelector('#connectionBox').open=false;$('connectionState').textContent='● Conectado';$('connectionState').className='connection-good';}catch(e){report('Error: '+e.message);assignReport('No conectado: '+e.message)}};
 $('clear').onclick=()=>{token='';$('token').value='';report('Credencial descartada de la memoria de esta página')};
 async function fetchToday(){try{if(!token||token.length<28)throw Error('Conecta primero con ADMIN_TOKEN');const data=await call('/api/fixtures/today',{headers:{'Authorization':'Bearer '+token}});catalog=data.matches||[];refresh();$('count').textContent=`${catalog.length} enfrentamientos oficiales con reserva para ${data.date}.`;$('todayState').textContent=`✓ Consulta automática realizada: ${catalog.length} partidos con reserva en el día de hoy. Las pistas y horas son informativas.`;}catch(e){$('todayState').textContent='Consulta automática aún no disponible: '+e.message+' · Puedes usar un JSON manual mientras se habilita el acceso privado.';}}

@@ -118,6 +118,7 @@ export class CourtScoreRoom extends DurableObject {
   this.sql.exec('CREATE TABLE IF NOT EXISTS operations (op_id TEXT PRIMARY KEY, court INTEGER NOT NULL, revision INTEGER NOT NULL, response TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS friendlies (id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL, category TEXT NOT NULL, format TEXT NOT NULL, created_at TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS completed_friendlies (friendly_id TEXT PRIMARY KEY, finished_at TEXT NOT NULL)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS cancelled_matches (id INTEGER PRIMARY KEY AUTOINCREMENT, court INTEGER NOT NULL, revision INTEGER NOT NULL, cancelled_at TEXT NOT NULL, payload TEXT NOT NULL)');
   for(const n of [1,2])this.sql.exec('INSERT OR IGNORE INTO courts(court,rev,payload) VALUES(?,?,?)',n,0,JSON.stringify(fresh(n)));
  }
  read(court){const r=this.sql.exec('SELECT rev,payload FROM courts WHERE court=?',court).toArray()[0];return {revision:r.rev,model:JSON.parse(r.payload)};}
@@ -194,6 +195,27 @@ export class CourtScoreRoom extends DurableObject {
    });
    this.broadcast({ok:true,courts:{[String(court)]:{revision:rev,model}},serverTime:now});
    return respond({ok:true,court,token,expiresAt:new Date(expires).toISOString(),revision:rev,model});
+  }
+  if(path==='/internal/admin/cancel'&&request.method==='POST'){
+   const v=await request.json().catch(()=>({})),court=Number(v.court),expected=Number(v.expectedRevision);
+   if(![1,2].includes(court)||!Number.isSafeInteger(expected)||expected<0)return respond({ok:false,error:'Pista o revisión incorrecta'},400);
+   const before=this.read(court);
+   if(before.revision!==expected)return respond({ok:false,error:'El marcador cambió. Actualiza las pistas e inténtalo de nuevo.',code:'CONFLICT'},409);
+   if(before.model.state!=='playing')return respond({ok:false,error:'Esta pista no tiene un partido en juego'},409);
+   const now=new Date().toISOString(),revision=before.revision+1;
+   const next={...fresh(court),a:'PISTA DISPONIBLE',b:'SIN PARTIDO',category:'ESPERANDO ENCUENTRO',updatedAt:now,lastSaveAt:now};
+   this.ctx.storage.transactionSync(()=>{
+    const latest=this.read(court);
+    if(latest.revision!==expected||latest.model.state!=='playing')throw Error('El marcador se modificó durante la operación');
+    this.sql.exec('INSERT INTO cancelled_matches(court,revision,cancelled_at,payload) VALUES(?,?,?,?)',court,expected,now,JSON.stringify(before.model));
+    if(before.model.friendlyId)this.sql.exec('INSERT OR IGNORE INTO completed_friendlies(friendly_id,finished_at) VALUES(?,?)',before.model.friendlyId,now);
+    this.sql.exec('UPDATE guest_generation SET generation=generation+1 WHERE court=?',court);
+    this.sql.exec('DELETE FROM guest_invites WHERE court=?',court);
+    this.sql.exec('DELETE FROM guest_sessions WHERE court=?',court);
+    this.sql.exec('UPDATE courts SET rev=?,payload=? WHERE court=? AND rev=?',revision,JSON.stringify(next),court,expected);
+   });
+   this.broadcast({ok:true,courts:{[String(court)]:{revision,model:next}},serverTime:now});
+   return respond({ok:true,court,revision,cancelled:true,model:next});
   }
   if(path==='/internal/friendlies'&&request.method==='GET'){
    const archived=new Set(this.sql.exec('SELECT friendly_id FROM completed_friendlies').toArray().map(x=>x.friendly_id));
@@ -278,7 +300,7 @@ export default {
   if(origin&&!allow)return respond({ok:false,error:'Origen no autorizado'},403);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:allow||{}});
   const id=env.SCORE_ROOM.idFromName('CT_CAMPEADOR_SCORE_FASE3_TEST'),stub=env.SCORE_ROOM.get(id);
-  if(url.pathname==='/api/health')return respond({ok:true,service:'campeador-live-score-v0.7.1',scope:'independent-test'},200,allow||{});
+  if(url.pathname==='/api/health')return respond({ok:true,service:'campeador-live-score-v0.7.3',scope:'independent-test'},200,allow||{});
   if(url.pathname==='/api/state'&&request.method==='GET'){
    const result=await stub.fetch('https://internal/internal/state');return new Response(result.body,{status:result.status,headers:{...JSON_HEADERS,...(allow||{})}});
   }
@@ -333,6 +355,14 @@ export default {
    if(raw.length>2048)return respond({ok:false,error:'Datos demasiado largos'},413,allow||{});
    const path=url.pathname==='/api/friendlies/delete'?'/internal/friendlies/delete':'/internal/friendlies';
    const result=await stub.fetch('https://internal'+path,{method:request.method,...(raw?{headers:{'content-type':'application/json'},body:raw}:{})});
+   return new Response(result.body,{status:result.status,headers:{...JSON_HEADERS,...(allow||{})}});
+  }
+  if(url.pathname==='/api/admin/cancel'&&request.method==='POST'){
+   if(await roleOf(request,env)!=='admin')return respond({ok:false,error:'Solo administración puede liberar una pista ocupada'},403,allow||{});
+   const raw=await request.text();if(raw.length>1024)return respond({ok:false,error:'Datos demasiado largos'},413,allow||{});
+   let v;try{v=JSON.parse(raw)}catch{return respond({ok:false,error:'Solicitud incorrecta'},400,allow||{})}
+   if(v.confirm!==true)return respond({ok:false,error:'Confirmación explícita obligatoria'},400,allow||{});
+   const result=await stub.fetch('https://internal/internal/admin/cancel',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({court:v.court,expectedRevision:v.expectedRevision})});
    return new Response(result.body,{status:result.status,headers:{...JSON_HEADERS,...(allow||{})}});
   }
   if(url.pathname==='/api/guest/claim'&&request.method==='POST'){
