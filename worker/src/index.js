@@ -1,4 +1,4 @@
-// CAMPEADOR LIVE SCORE · Fase 4 / v0.7 QR fijo por pista
+// CAMPEADOR LIVE SCORE · v0.7.1 cierre de partido y amistosos archivados
 // Worker y Durable Object completamente independientes de la liga existente.
 import { DurableObject } from 'cloudflare:workers';
 
@@ -30,6 +30,7 @@ function validateModel(m,court) {
  if(typeof m.category!=='string'||m.category.length>150)return 'Categoría incorrecta';
  if(m.fixtureId!==undefined&&(typeof m.fixtureId!=='string'||m.fixtureId.length>120))return 'ID de partido incorrecto';
  if(m.source!==undefined&&!['liga','amistoso','manual','demo'].includes(m.source))return 'Origen incorrecto';
+ if(m.friendlyId!==undefined&&!/^[a-f0-9]{32}$/.test(m.friendlyId))return 'ID de amistoso incorrecto';
  if(!Array.isArray(m.sets)||!m.sets.length||m.sets.length>3)return 'Número de sets incorrecto';
  if(!Array.isArray(m.history)||m.history.length>60)return 'Historial incorrecto';
  for(const x of m.sets){if(!x||!Number.isInteger(x.a)||!Number.isInteger(x.b)||x.a<0||x.b<0||x.a>99||x.b>99)return 'Tanteo no válido';
@@ -56,7 +57,7 @@ function validateTransition(before,after,kind,role) {
   return null;
  }
  if(role==='admin')return null;
- if(!equal([before.a,before.b,before.category,before.format,before.fixtureId,before.source],[after.a,after.b,after.category,after.format,after.fixtureId,after.source]))return 'Los datos del encuentro solo los modifica Administración';
+ if(!equal([before.a,before.b,before.category,before.format,before.fixtureId,before.source,before.friendlyId],[after.a,after.b,after.category,after.format,after.fixtureId,after.source,after.friendlyId]))return 'Los datos del encuentro solo los modifica Administración';
  if(!['start','game','superpoint','undo','tiebreak','finish','retirement','wo'].includes(kind))return 'Acción no permitida';
  const prevHist=before.history||[],nextHist=after.history||[];
  if(kind==='undo'){
@@ -116,6 +117,7 @@ export class CourtScoreRoom extends DurableObject {
   for(const n of [1,2])this.sql.exec('INSERT OR IGNORE INTO guest_generation(court,generation) VALUES(?,0)',n);
   this.sql.exec('CREATE TABLE IF NOT EXISTS operations (op_id TEXT PRIMARY KEY, court INTEGER NOT NULL, revision INTEGER NOT NULL, response TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS friendlies (id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL, category TEXT NOT NULL, format TEXT NOT NULL, created_at TEXT NOT NULL)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS completed_friendlies (friendly_id TEXT PRIMARY KEY, finished_at TEXT NOT NULL)');
   for(const n of [1,2])this.sql.exec('INSERT OR IGNORE INTO courts(court,rev,payload) VALUES(?,?,?)',n,0,JSON.stringify(fresh(n)));
  }
  read(court){const r=this.sql.exec('SELECT rev,payload FROM courts WHERE court=?',court).toArray()[0];return {revision:r.rev,model:JSON.parse(r.payload)};}
@@ -152,7 +154,8 @@ export class CourtScoreRoom extends DurableObject {
  async fetch(request){const path=new URL(request.url).pathname;
   if(path==='/internal/state')return respond(this.publicState());
   if(path==='/internal/court/options'&&request.method==='GET'){
-   const friendlies=this.sql.exec('SELECT id,a,b,category,format,created_at AS createdAt FROM friendlies ORDER BY created_at DESC LIMIT 100').toArray();
+   const archived=new Set(this.sql.exec('SELECT friendly_id FROM completed_friendlies').toArray().map(x=>x.friendly_id));
+   const friendlies=this.sql.exec('SELECT id,a,b,category,format,created_at AS createdAt FROM friendlies ORDER BY created_at DESC LIMIT 300').toArray().filter(x=>!archived.has(x.id)).slice(0,100);
    return respond({ok:true,friendlies});
   }
   if(path==='/internal/court/start'&&request.method==='POST'){
@@ -160,11 +163,12 @@ export class CourtScoreRoom extends DurableObject {
    if(![1,2].includes(court))return respond({ok:false,error:'Pista incorrecta'},400);
    const old=this.read(court);
    if(old.model.state==='playing')return respond({ok:false,error:'Esta pista ya tiene un partido en juego. No se puede sustituir.',code:'OCCUPIED'},409);
-   let a='',b='',category='',format='',source='',fixtureId='';
+   let a='',b='',category='',format='',source='',fixtureId='',friendlyId='';
    if(v.choice==='saved'){
     const f=this.sql.exec('SELECT id,a,b,category,format FROM friendlies WHERE id=?',clean(v.id)).toArray()[0];
     if(!f)return respond({ok:false,error:'Amistoso no encontrado'},404);
-    ({a,b,category,format}=f);source='amistoso';
+    if(this.sql.exec('SELECT friendly_id FROM completed_friendlies WHERE friendly_id=?',f.id).toArray().length)return respond({ok:false,error:'Este amistoso ya ha finalizado; crea otro encuentro si queréis volver a jugar'},409);
+    ({a,b,category,format}=f);source='amistoso';friendlyId=f.id;
    }else if(v.choice==='new'){
     a=clean(v.a);b=clean(v.b);category='PARTIDO AMISTOSO';format=clean(v.format)||'super';source='amistoso';
    }else if(v.choice==='liga'){
@@ -176,7 +180,7 @@ export class CourtScoreRoom extends DurableObject {
    if(!a||!b||a.length>110||b.length>110||a.toLocaleLowerCase('es')===b.toLocaleLowerCase('es')||!formats.has(format)||category.length>150||fixtureId.length>120)return respond({ok:false,error:'Jugadores o formato incorrectos'},400);
    const now=new Date().toISOString(),token=secureCode(),tokenHash=await guestHex(token);
    const expires=Date.now()+4*60*60*1000;
-   const model={...fresh(court),a,b,category,format,source,fixtureId,state:'playing',startedAt:now,updatedAt:now,lastSaveAt:now,history:[]};
+   const model={...fresh(court),a,b,category,format,source,fixtureId,...(friendlyId?{friendlyId}:{}),state:'playing',startedAt:now,updatedAt:now,lastSaveAt:now,history:[]};
    const error=validateModel(model,court);if(error)return respond({ok:false,error},400);
    const rev=old.revision+1;
    this.ctx.storage.transactionSync(()=>{
@@ -192,7 +196,8 @@ export class CourtScoreRoom extends DurableObject {
    return respond({ok:true,court,token,expiresAt:new Date(expires).toISOString(),revision:rev,model});
   }
   if(path==='/internal/friendlies'&&request.method==='GET'){
-   const friendlies=this.sql.exec('SELECT id,a,b,category,format,created_at AS createdAt FROM friendlies ORDER BY created_at DESC LIMIT 300').toArray();
+   const archived=new Set(this.sql.exec('SELECT friendly_id FROM completed_friendlies').toArray().map(x=>x.friendly_id));
+   const friendlies=this.sql.exec('SELECT id,a,b,category,format,created_at AS createdAt FROM friendlies ORDER BY created_at DESC LIMIT 300').toArray().filter(x=>!archived.has(x.id));
    return respond({ok:true,friendlies});
   }
   if(path==='/internal/friendlies'&&request.method==='POST'){
@@ -243,6 +248,9 @@ export class CourtScoreRoom extends DurableObject {
    if(latest.revision!==expected)throw new Error('Concurrent revision mismatch');
    this.sql.exec('UPDATE courts SET rev=?,payload=? WHERE court=? AND rev=?',revision,JSON.stringify(next),court,before.revision);
    this.sql.exec('INSERT INTO operations(op_id,court,revision,response) VALUES(?,?,?,?)',payload.opId,court,revision,JSON.stringify(answer));
+   if(['finish','retirement','wo'].includes(payload.kind)&&before.model.friendlyId){
+    this.sql.exec('INSERT OR IGNORE INTO completed_friendlies(friendly_id,finished_at) VALUES(?,?)',before.model.friendlyId,now);
+   }
   });
   if(['finish','retirement','wo'].includes(payload.kind)){this.sql.exec('DELETE FROM guest_invites WHERE court=?',court);this.sql.exec('DELETE FROM guest_sessions WHERE court=?',court);}
   if(payload.kind==='assign'){this.sql.exec('UPDATE guest_generation SET generation=generation+1 WHERE court=?',court);this.sql.exec('DELETE FROM guest_invites WHERE court=?',court);this.sql.exec('DELETE FROM guest_sessions WHERE court=?',court);}
@@ -270,7 +278,7 @@ export default {
   if(origin&&!allow)return respond({ok:false,error:'Origen no autorizado'},403);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:allow||{}});
   const id=env.SCORE_ROOM.idFromName('CT_CAMPEADOR_SCORE_FASE3_TEST'),stub=env.SCORE_ROOM.get(id);
-  if(url.pathname==='/api/health')return respond({ok:true,service:'campeador-live-score-v0.7',scope:'independent-test'},200,allow||{});
+  if(url.pathname==='/api/health')return respond({ok:true,service:'campeador-live-score-v0.7.1',scope:'independent-test'},200,allow||{});
   if(url.pathname==='/api/state'&&request.method==='GET'){
    const result=await stub.fetch('https://internal/internal/state');return new Response(result.body,{status:result.status,headers:{...JSON_HEADERS,...(allow||{})}});
   }
