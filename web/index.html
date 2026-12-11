@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8a0015">
+<title>CAMPEADOR LIVE SCORE · Televisión</title><link rel="manifest" href="manifest.webmanifest">
+<style>
+:root {--red:#da082b;--maroon:#800116;--dark:#090b10;--ink:#13151a;--gold:#ffce33;--muted:#a9aeb9;--green:#43e4a3;--line:rgba(255,255,255,.13)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#07080d;color:#fff;font-family:Inter,Arial,Helvetica,sans-serif;overflow:hidden}body{display:grid;place-items:center}#stage{width:100%;height:100%;position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 130%,#52101f 0%,transparent 55%),linear-gradient(128deg,#07090f,#111017 54%,#080b11)}
+#stage:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(123deg,transparent 0 135px,rgba(255,255,255,.018) 136px 138px,transparent 139px 230px);z-index:-1}
+#stage:after{content:"";pointer-events:none;position:absolute;top:-37%;right:-6%;width:57%;height:175%;background:linear-gradient(90deg,transparent,rgba(178,4,36,.12),transparent);transform:skewX(-20deg);z-index:-1}
+.frame{width:100%;height:100%;display:flex;flex-direction:column;padding:2.2vh 2.5vw 1.65vh;gap:1.55vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:2vw;min-height:12.4vh;border-bottom:1px solid rgba(255,255,255,.17);padding:0 0 1.55vh}
+.brand{display:flex;align-items:center;gap:1.35vw;min-width:0}.crest{height:11.2vh;width:11.2vh;object-fit:contain;filter:drop-shadow(0 3px 14px #000b)}
+.brand-kicker{display:flex;gap:.45vw;align-items:center;color:#ffdd55;font-size:clamp(12px,1vw,21px);font-weight:900;letter-spacing:.23em}
+.brand h1{margin:.16vh 0 0;font-size:clamp(30px,3vw,145px);letter-spacing:-.06em;line-height:1;text-transform:uppercase;font-weight:1000;font-stretch:condensed}
+.brand h1 strong{color:var(--gold);margin-left:.5vw}
+.head-right{display:flex;align-items:center;gap:1.7vw}.head-pill{padding:.75vh 1vw;border:1px solid #ffc63590;border-radius:4px;background:linear-gradient(110deg,#5f0717,#a00d29);color:#ffe478;font-weight:900;letter-spacing:.1em;font-size:clamp(12px,.9vw,22px);white-space:nowrap;transform:skewX(-9deg)}.head-pill span{display:inline-block;transform:skewX(9deg)}.signal{display:flex;align-items:center;gap:.65vw;font-size:clamp(12px,.78vw,19px);font-weight:850;white-space:nowrap}.dot{display:inline-block;width:.7vw;height:.7vw;min-width:9px;min-height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 18px #25e3a288}.signal[data-state="offline"] .dot{background:#ff6d74;box-shadow:0 0 20px #ff557b88}.signal[data-state="offline"]{color:#ffb1b8}
+.clock-head{text-align:right;font-size:clamp(13,1.08vw,24px);font-variant-numeric:tabular-nums;font-weight:950;line-height:1.1}.clock-head small{display:block;color:#a6abb4;font-size:clamp(9px,.61vw,15px);font-weight:700;letter-spacing:.1em;margin-top:3px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5vw;transition:grid-template-columns .25s ease}main.one{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}main.none{grid-template-columns:1fr}
+.court{min-width:0;min-height:0;position:relative;background:linear-gradient(160deg,rgba(25,27,35,.98),rgba(8,10,16,.98));border:1px solid rgba(255,255,255,.14);box-shadow:0 2.4vh 5vh #0007;clip-path:polygon(0 0,98% 0,100% 3.2%,100% 100%,2% 100%,0 96.8%);display:flex;flex-direction:column;overflow:hidden}
+.court:before{content:"";position:absolute;inset:auto -12% -40% 15%;height:65%;transform:rotate(-25deg);background:linear-gradient(90deg,transparent,#ba0b2420,transparent);pointer-events:none}
+.court-top{display:flex;justify-content:space-between;align-items:center;min-height:7.8vh;background:linear-gradient(108deg,#7a0017 0%,#d4052e 46%,#630416 100%);border-bottom:3px solid var(--gold);padding:.9vh 1.6vw;gap:1vw;position:relative}
+.court-top:after{content:"";position:absolute;left:45%;width:4vw;height:100%;background:#ffffff16;transform:skewX(-30deg)}
+.court-title{font-size:clamp(17px,1.65vw,76px);font-weight:1000;letter-spacing:.01em}.court-meta{font-size:clamp(10px,.72vw,18px);font-weight:800;letter-spacing:.085em;text-align:right;line-height:1.4}.court-meta b{color:#fff3b7}
+.score-head{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(3.2vw,4.6vw));gap:.5vw;align-items:center;padding:1.6vh 1.25vw .7vh;margin-left:0;border-bottom:1px solid #ffffff25}.score-head .sets-title{font-size:clamp(10px,.8vw,20px);color:#acb2c0;letter-spacing:.16em;font-weight:900}.set-col{font-size:clamp(11px,.78vw,19px);text-align:center;letter-spacing:.08em;font-weight:900;color:#afb2ba}.set-col.active{color:var(--gold)}
+.players{display:flex;flex:1;min-height:0;flex-direction:column;gap:0;padding:0 1.1vw}.player{display:grid;grid-template-columns:6.15vw minmax(0,1fr) repeat(3,minmax(3.2vw,4.6vw));align-items:center;gap:.5vw;min-height:0;flex:1;border-bottom:1px solid #ffffff24;padding:.5vh 0}.player:last-child{border-bottom:0}.portrait{width:5.7vw;height:5.7vw;max-height:14vh;max-width:14vh;aspect-ratio:1/1;border:2px solid #ffffff28;border-radius:.65vw;background:linear-gradient(145deg,#323945,#12161d 66%);display:grid;place-items:center;color:#f6c145;font-weight:1000;font-size:clamp(19px,2.1vw,50px);overflow:hidden;box-shadow:0 10px 24px #0009}.portrait img{width:100%;height:100%;object-fit:cover}.player-name{min-width:0;font-size:clamp(16px,1.5vw,66px);line-height:1.11;font-weight:1000;letter-spacing:-.025em;text-transform:uppercase;overflow-wrap:anywhere;padding-right:.3vw}.player-name small{display:block;margin-top:.7vh;color:#999fab;font-size:clamp(10px,.61vw,17px);font-weight:800;letter-spacing:.14em}.player-name .winner{color:var(--gold);margin-right:.4vw}
+.cell{min-width:0;text-align:center;padding:1vh 0;border-radius:.35vw;border:1px solid #ffffff1a;background:#20232b;color:#eceef3;font-size:clamp(30px,4vw,160px);font-weight:1000;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.055em;position:relative}.cell.active{background:linear-gradient(140deg,#ffe780,#ffb800);color:#201502;border-color:#ffe486;box-shadow:0 0 26px #e6a51a25}.cell.blank{background:transparent;border-color:transparent;color:#ffffff30}.cell sup{font-size:.35em;vertical-align:super;line-height:0;letter-spacing:0;margin-left:2px;color:inherit}
+.court-foot{display:flex;justify-content:space-between;align-items:center;gap:1vw;padding:1.05vh 1.4vw;background:#0006;border-top:1px solid #ffffff1c;min-height:5vh}.court-foot b{font-size:clamp(11px,.9vw,20px);letter-spacing:.03em}.court-foot .time{font-size:clamp(10px,.78vw,18px);color:#acb1bc;font-variant-numeric:tabular-nums;font-weight:800}
+.court-foot b .pulse{width:9px;height:9px;display:inline-block;border-radius:50%;background:#26eb9a;margin-right:8px;box-shadow:0 0 14px #26eb9a70}
+.court.free{justify-content:center;align-items:center;text-align:center;background:radial-gradient(circle at 50% 55%,#a81b2a1c,#0c1018 66%)}.free .ghost-mark{position:absolute;width:37%;max-width:230px;opacity:.11;filter:grayscale(1);top:9%;right:7%}.free .free-front{position:relative;z-index:1;display:grid;justify-items:center;gap:1.2vh}.free .free-front .number{font-size:clamp(17px,1.5vw,36px);font-weight:1000;color:#ffcd3c;letter-spacing:.15em}.free .free-front strong{font-size:clamp(26px,3vw,70px);font-weight:1000}.free .free-front small{font-size:clamp(11px,.9vw,22px);font-weight:800;color:#9da4b1}
+.court.finished .court-top{border-color:#60dc9e}.court.finished .court-foot b{color:#6be0a4}.court.finished .cell.active{background:#263122;border-color:#41673f;color:#c4e7b1}.court.finished .player.is-winner{background:linear-gradient(90deg,#ffce221b,transparent 85%)}
+.court.feature .player{grid-template-columns:7.5vw minmax(0,1fr) repeat(3,minmax(4vw,6vw))}.court.feature .portrait{width:7vw;height:7vw;max-width:18vh;max-height:18vh}.court.feature .player-name{font-size:clamp(19px,1.8vw,80px)}.court.feature .cell{font-size:clamp(38px,4.4vw,180px)}.court.feature .score-head{grid-template-columns:minmax(0,1fr) repeat(3,minmax(4vw,6vw))}
+.welcome{display:grid;place-content:center;justify-items:center;text-align:center;gap:1.8vh;background:radial-gradient(circle at center,#7a0b1c50,#10101800 63%)}.welcome .bigcrest{width:24vh;height:24vh;object-fit:contain;filter:drop-shadow(0 1.4vh 3vh #000c)}.welcome h2{margin:0;font-size:clamp(42px,5vw,125px);letter-spacing:-.055em;line-height:.96}.welcome h2 em{font-style:normal;color:var(--gold)}.welcome p{font-size:clamp(17px,1.5vw,38px);font-weight:800;letter-spacing:.08em;color:#d4d5dc;margin:0}.welcome .line{height:5px;width:13vw;background:linear-gradient(90deg,#c40a29,var(--gold));transform:skewX(-20deg)}
+footer{display:flex;justify-content:space-between;align-items:center;gap:1vw;min-height:4vh;padding:0 .5vw;border-top:1px solid #ffffff20;color:#aeb4be;font-size:clamp(10px,.7vw,17px);font-weight:800;letter-spacing:.07em;text-transform:uppercase}.foot-flag{color:var(--gold)}.offline-ribbon{display:none;position:absolute;top:15vh;right:2.7vw;z-index:4;padding:1.2vh 1vw;background:#b70828;color:white;border:2px solid #ffabb7;font-size:clamp(13px,1vw,25px);font-weight:950;box-shadow:0 12px 30px #0009}body[data-offline="1"] .offline-ribbon{display:block}
+@media (max-aspect-ratio:1.42){body{overflow:auto}#stage{height:auto;min-height:100vh}.frame{min-height:100vh}.crest{height:10vh;width:10vh}.brand h1{font-size:24px}main,main.one{grid-template-columns:1fr}.court{min-height:40vh}.court .portrait{width:10vw;height:10vw}.court .player{grid-template-columns:12vw minmax(0,1fr) repeat(3,8vw)}.court .score-head{grid-template-columns:minmax(0,1fr) repeat(3,8vw)}.court.feature .player{grid-template-columns:12vw minmax(0,1fr) repeat(3,8vw)}.court.feature .score-head{grid-template-columns:minmax(0,1fr) repeat(3,8vw)}.court .player-name{font-size:16px}.court .cell{font-size:32px}.court .player{min-height:90px}footer{min-height:30px}}
+@media (prefers-reduced-motion:no-preference){.dot{animation:blink 2.8s ease-in-out infinite}@keyframes blink{50%{opacity:.55}}}
+</style>
+</head>
+<body data-offline="0"><div id="stage"><div class="offline-ribbon">SIN CONEXIÓN · DATOS NO ACTUALIZADOS</div><div class="frame">
+<header><div class="brand"><img class="crest" src="assets/escudo-campeador.png" alt="Escudo oficial del Club de Tenis Campeador"><div><div class="brand-kicker">CLUB DE TENIS CAMPEADOR · BURGOS</div><h1>CAMPEADOR <strong>LIVE SCORE</strong></h1></div></div><div class="head-right"><div class="head-pill"><span>II LIGA FEDERADA</span></div><div class="signal" id="signal" data-state="online"><i class="dot"></i><span id="signalText">CONECTADO</span></div><div class="clock-head"><span id="localTime">--:--</span><small>ÚLT. ACT. <span id="lastSync">--:--</span></small></div></div></header>
+<main id="boards"></main>
+<footer><span class="foot-flag">CAMPEADOR LIVE SCORE · DEMOSTRACIÓN VISUAL</span><span id="footerText">TENIS EN DIRECTO · PISTAS 1 Y 2</span><span>BURGOS · 2026</span></footer>
+</div></div>
+<script src="live-bridge.js"></script>
+<script>
+'use strict';
+// Fase 3: escenarios estáticos y modo LIVE independiente de Cloudflare.
+const names = {a:'RUBÉN DELGADO ZALOÑA',b:'JAVIER GRANDE TABARES',c:'JORGE PRADO CRESPO',d:'IZAN ORTIZ SANZ'};
+const cases = {
+ both:[{court:1,state:'live',category:'CADETE · MASCULINO · JORNADA 6',duration:'01:24:36',set:2,players:[{name:names.a,initial:'RZ',sub:'JUGADOR 1',sets:[6,4,null]},{name:names.b,initial:'JT',sub:'JUGADOR 2',sets:[4,3,null]}]}, {court:2,state:'live',category:'INFANTIL · MASCULINO · JORNADA 6',duration:'00:48:12',set:2,players:[{name:names.c,initial:'JP',sub:'JUGADOR 1',sets:[7,2,null]},{name:names.d,initial:'IO',sub:'JUGADOR 2',sets:[5,1,null]}]}],
+ one:[{court:1,state:'live',category:'CADETE · MASCULINO · JORNADA 6',duration:'01:24:36',set:2,players:[{name:names.a,initial:'RZ',sub:'JUGADOR 1',sets:[6,4,null]},{name:names.b,initial:'JT',sub:'JUGADOR 2',sets:[4,3,null]}]}, {court:2,state:'free'}],
+ finished:[{court:1,state:'finished',category:'CADETE · MASCULINO · JORNADA 6',duration:'01:37:14',set:2,players:[{name:names.a,initial:'RZ',sub:'GANADOR',winner:true,sets:[7,7,null],tb:[5,3,null]},{name:names.b,initial:'JT',sub:'PARTIDO FINALIZADO',sets:[6,6,null],tb:[null,null,null]}]}, {court:2,state:'free'}],
+ none:[], offline:[{court:1,state:'live',category:'CADETE · MASCULINO · JORNADA 6',duration:'01:24:36',set:2,players:[{name:names.a,initial:'RZ',sub:'JUGADOR 1',sets:[6,4,null]},{name:names.b,initial:'JT',sub:'JUGADOR 2',sets:[4,3,null]}]}, {court:2,state:'live',category:'INFANTIL · MASCULINO · JORNADA 6',duration:'00:48:12',set:2,players:[{name:names.c,initial:'JP',sub:'JUGADOR 1',sets:[7,2,null]},{name:names.d,initial:'IO',sub:'JUGADOR 2',sets:[5,1,null]}]}]};
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function cell(v,active,tb){return `<div class="cell ${v==null?'blank':''} ${active?'active':''}">${v==null?'—':esc(v)}${tb==null?'':`<sup>${esc(tb)}</sup>`}</div>`;}
+function board(m,feature){if(m.state==='free')return `<section class="court free" aria-label="Pista ${m.court} libre"><img class="ghost-mark" src="assets/escudo-campeador.png" alt=""><div class="free-front"><span class="number">PISTA ${m.court}</span><strong>PISTA LIBRE</strong><small>ESPERANDO EL PRÓXIMO ENCUENTRO</small></div></section>`;
+return `<section class="court ${m.state==='finished'?'finished':''} ${feature?'feature':''}" aria-label="Pista ${m.court}"><div class="court-top"><strong class="court-title">PISTA ${m.court}</strong><div class="court-meta">${esc(m.category)}<br><b>${m.state==='finished'?'FINALIZADO':'EN JUEGO'}</b></div></div><div class="score-head"><span class="sets-title">JUGADORES / SETS</span>${[1,2,3].map(n=>`<span class="set-col ${m.set===n&&m.state==='live'?'active':''}">SET ${n}</span>`).join('')}</div><div class="players">${m.players.map(p=>`<div class="player ${p.winner?'is-winner':''}"><div class="portrait" aria-label="Sin fotografía pública"><span>${esc(p.initial)}</span></div><div class="player-name">${p.winner?'<span class="winner">★</span>':''}${esc(p.name)}<small>${esc(p.sub)}</small></div>${[0,1,2].map(n=>cell(p.sets[n],m.set===n+1&&m.state==='live',p.tb?.[n]??null)).join('')}</div>`).join('')}</div><div class="court-foot"><b>${m.state==='finished'?'★ PARTIDO FINALIZADO':'<i class="pulse"></i> EN DIRECTO'}</b><span class="time">DURACIÓN ${esc(m.duration)}</span></div></section>`;}
+function render(mode){const selected=cases[mode]?mode:'both',list=cases[selected];document.body.dataset.offline=selected==='offline'?'1':'0';const sig=document.getElementById('signal');sig.dataset.state=selected==='offline'?'offline':'online';document.getElementById('signalText').textContent=selected==='offline'?'SIN CONEXIÓN':'CONECTADO';const el=document.getElementById('boards');if(!list.length){el.className='none';el.innerHTML=`<section class="welcome"><img class="bigcrest" src="assets/escudo-campeador.png" alt="Club de Tenis Campeador"><div class="line"></div><h2>BIENVENIDOS A<br><em>CT CAMPEADOR</em></h2><p>PRÓXIMAMENTE · MARCADORES EN DIRECTO</p></section>`;}else{el.className=list.some(x=>x.state==='free')?'one':'';el.innerHTML=list.map(x=>board(x,x.state!=='free'&&list.some(y=>y.state==='free'))).join('');}document.getElementById('footerText').textContent=selected==='none'?'CLUB DE TENIS CAMPEADOR · BURGOS':'TENIS EN DIRECTO · PISTAS 1 Y 2';}
+function clock(){const d=new Date();document.getElementById('localTime').textContent=d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});if(!document.getElementById('lastSync').dataset.fixed)document.getElementById('lastSync').textContent=d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}
+const mode=new URLSearchParams(location.search).get('modo')||'live';
+if(mode!=='demo'&&mode!=='live')render(mode);
+clock();setInterval(clock,30000);
+// FASE 2 v0.4: SOLO dos pestañas del mismo navegador/origen. No hay WebSockets ni Cloudflare.
+const DEMO_CHANNEL='campeador-live-score-v0.4-same-origin-demo';
+const demoKeys=[1,2].map(n=>`campeador-live-score-v0.4-demo-live-court-${n}`);
+const demoChannel=typeof BroadcastChannel==='function'?new BroadcastChannel(DEMO_CHANNEL):null;
+function readDemoCourt(n){
+ try{
+  const obj=JSON.parse(localStorage.getItem(demoKeys[n-1])||'null');
+  if(!obj||obj.version!==4||obj.court!==n||obj.state==='ready')return{court:n,state:'free'};
+  const ended=obj.finishedAt?Date.parse(obj.finishedAt):Date.now(),duration=obj.startedAt?Math.max(0,ended-Date.parse(obj.startedAt)):0;
+  const clockSeconds=Math.floor(duration/1000);const durationText=[Math.floor(clockSeconds/3600),Math.floor(clockSeconds%3600/60),clockSeconds%60].map(v=>String(v).padStart(2,'0')).join(':');
+  const sets=Array.isArray(obj.sets)?obj.sets:[];
+  const current=sets.length&&sets[sets.length-1],onSuper=!!current?.super;
+  const wins={a:0,b:0};for(const set of sets){if(set.super){if(Math.max(set.a,set.b)>=10&&Math.abs(set.a-set.b)>=2)wins[set.a>set.b?'a':'b']++;}else if((Math.max(set.a,set.b)>=6&&Math.abs(set.a-set.b)>=2)||(Math.max(set.a,set.b)===7&&Math.min(set.a,set.b)>=5)){wins[set.a>set.b?'a':'b']++;}}
+  const winner=obj.winnerSide||((obj.state==='finished'&&wins.a!==wins.b)?(wins.a>wins.b?'a':'b'):null);
+  return {court:n,state:obj.state==='finished'?'finished':'live',category:'PARTIDO DE PRUEBA · DATOS LOCALES',duration:durationText,set:Math.min(3,sets.length),players:['a','b'].map((side,i)=>({name:obj[side],initial:String(obj[side]||'').split(/\s+/).slice(0,2).map(z=>z[0]||'').join('').toUpperCase(),sub:obj.state==='finished'&&obj.retiredSide===side?(obj.outcome==='wo'?'WO':'RET'):(winner===side?'GANADOR':'JUGADOR '+(i+1)),winner:winner===side,sets:sets.slice(0,3).map(set=>set.super?((set.a||set.b)?set[side]:null):set[side]),tb:sets.slice(0,3).map(set=>set.tb?Math.min(set.tb.a,set.tb.b):null)}))};
+ }catch(e){return {court:n,state:'free'}}
+}
+function renderDemo(){
+ if(mode!=='demo')return;
+ const games=[readDemoCourt(1),readDemoCourt(2)];
+ const any=games.some(x=>x.state!=='free'),both=games.every(x=>x.state!=='free');
+ document.body.dataset.offline='0';
+ const el=document.getElementById('boards');if(!any){render('none');}else{el.className=both?'':'one';el.innerHTML=games.map(x=>board(x,x.state!=='free'&&!both)).join('');}
+ document.getElementById('signal').dataset.state='online';document.getElementById('signalText').textContent='DEMO LOCAL';
+ document.getElementById('footerText').textContent='SIN CLOUDFLARE · SIMULACIÓN ENTRE PESTAÑAS DEL MISMO NAVEGADOR';
+ document.getElementById('lastSync').textContent=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});document.getElementById('lastSync').dataset.fixed='1';
+}
+if(mode==='demo'){
+ renderDemo();setInterval(renderDemo,1000);
+ window.addEventListener('storage',e=>{if(demoKeys.includes(e.key))renderDemo()});
+ if(demoChannel)demoChannel.onmessage=renderDemo;
+}
+
+// Para la página de demostración: cambio de escenario sin controles en pantalla TV.
+window.addEventListener('message',e=>{if(e.origin!==location.origin&&e.origin!=='null')return;if(e.data?.type==='ct-demo-mode')render(e.data.mode)});
+</script><script src="tv-live.js"></script><script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("./sw.js").catch(()=>{});</script></body></html>

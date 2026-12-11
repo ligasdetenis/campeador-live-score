@@ -1,0 +1,15 @@
+name = "ct-campeador-score-test"
+main = "src/index.js"
+compatibility_date = "2026-10-11"
+
+[vars]
+# Incluir en ALLOWED_ORIGINS el origen que aloje el nuevo repo de GitHub Pages.
+ALLOWED_ORIGINS = "https://ligasdetenis.github.io,http://localhost:8788,http://127.0.0.1:8788"
+
+[[durable_objects.bindings]]
+name = "SCORE_ROOM"
+class_name = "CourtScoreRoom"
+
+[[migrations]]
+tag = "v1-score-room-sqlite"
+new_sqlite_classes = ["CourtScoreRoom"]

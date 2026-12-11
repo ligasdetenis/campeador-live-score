@@ -1,0 +1,30 @@
+name: Publicar CAMPEADOR LIVE SCORE (PWA TEST)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: campeador-live-score-pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+      - name: Preparar GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Subir PWA
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./web
+      - name: Publicar PWA
+        id: deployment
+        uses: actions/deploy-pages@v4

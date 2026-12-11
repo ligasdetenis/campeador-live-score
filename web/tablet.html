@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#9a001b">
+<meta name="description" content="CAMPEADOR LIVE SCORE · Control del marcador de pista · Prototipo local">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<title>CAMPEADOR LIVE SCORE · Tablet</title>
+<style id="campeador-tablet-v03">
+:root{--red:#a90026;--red2:#e00b37;--gold:#ffcf24;--ink:#fff;--line:#ec264e;--green:#32ec86;--muted:#c5cad5}
+*{box-sizing:border-box}html{background:#0b0c11}body{margin:0;min-height:100dvh;color:#fff;background:radial-gradient(ellipse at 2% 20%,#76051c 0,transparent 36%),linear-gradient(145deg,#16070d 0%,#08090e 55%,#30050e 100%);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit}button{cursor:pointer;touch-action:manipulation}button:disabled{opacity:.42;cursor:not-allowed}button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+header{position:relative;overflow:hidden;padding:max(9px,env(safe-area-inset-top)) 14px 10px;background:linear-gradient(115deg,#760017 0%,#1a0b11 48%,#08090e 100%);border-bottom:2px solid #c00728}
+header:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(130deg,transparent 0 170px,#ffffff0c 172px 175px,transparent 177px 250px);pointer-events:none}
+.headerinner{max-width:1550px;margin:auto;display:flex;align-items:center;gap:14px;position:relative}.crest{height:clamp(54px,7vw,100px);width:clamp(62px,9vw,120px);object-fit:contain;filter:drop-shadow(0 3px 4px #0006)}.brand{min-width:0;flex:1}.brand .eyebrow{color:#ffdb78;font-size:clamp(9px,1vw,12px);font-weight:850;letter-spacing:.12em}.brand h1{font-size:clamp(21px,3.8vw,54px);line-height:1.04;font-style:italic;letter-spacing:-.055em;font-weight:1000;margin:3px 0}.brand h1 span{color:var(--gold)}.courtmark{background:#120f16;border:1px solid #ffffff53;border-radius:14px;min-width:94px;padding:8px 13px;text-align:center;font-size:clamp(18px,2.4vw,27px);font-weight:950}.courtmark small{display:block;color:#ffdd73;font-size:10px;font-weight:800;margin-bottom:3px}
+main{max-width:1550px;margin:auto;padding:10px 12px calc(38px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.statusbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#16181e;border:1px solid #6b2532;padding:8px 14px;border-radius:11px;min-height:39px}.statuspill{display:flex;gap:9px;align-items:center;font-size:clamp(11px,1.3vw,15px);font-weight:850}.pulse{width:11px;height:11px;flex:none;border-radius:50%;background:#21d978;box-shadow:0 0 0 3px #23d57925}.statuspill.saved{color:#7bffb5}.statuspill.dirty{color:#ffdc75}.statuspill.dirty .pulse{background:#ffcf24}.statuspill.offline{color:#ffb1b8}.statuspill.offline .pulse{background:#e42c46}.demo{border-radius:8px;background:#ffd234;color:#271a00;font-weight:950;font-size:clamp(10px,1.1vw,12px);padding:5px 9px;white-space:nowrap}
+.intro{background:linear-gradient(110deg,#16191f,#24252a);border:1px solid #44454c;border-radius:12px;padding:10px 15px}.introgrid{display:flex;gap:12px;align-items:center;justify-content:space-between}.intro h2{margin:1px 0;font-size:clamp(12px,1.8vw,20px);font-weight:900;line-height:1.2}.intro p{font-size:clamp(10px,1.05vw,12px);color:#c6cbd3;margin:3px 0 0}.intro .meta{font-size:clamp(11px,1.3vw,15px);color:#ffd438;font-weight:950;letter-spacing:.035em}.formatbadge{white-space:nowrap;font-size:clamp(10px,1.2vw,13px);font-weight:850;color:#fff;background:#4b1225;border:1px solid #a93c5a;padding:8px 10px;border-radius:9px}.startbanner{display:flex;align-items:center;gap:15px;justify-content:space-between;background:#fff2bf;color:#453200;border:2px solid #ffd33f;border-radius:13px;padding:10px 15px;font-size:13px}.startbanner strong{display:block;font-size:17px}.startbanner button{margin-left:auto;background:#a80024;color:#fff;min-height:54px;padding:10px 22px;border:0;border-radius:11px;font-size:17px;font-weight:950}
+.scoreboard{display:contents}.boardtop{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#121319;border:1px solid #4d1e2a;padding:8px 15px;border-radius:11px;color:#fff}.stage{color:#ffd324;font-weight:950;font-size:clamp(14px,2vw,22px);font-style:italic}.time{font-size:clamp(14px,1.9vw,23px);font-weight:900;font-variant-numeric:tabular-nums;color:#fff}.previous{order:2;display:flex;align-items:center;gap:10px;overflow-x:auto;border:1px solid #756b29;border-radius:11px;background:#19191c;padding:7px 12px;min-height:42px}.previous .title{font-size:clamp(10px,1.25vw,14px);color:#ffda33;font-weight:900;white-space:nowrap}.previous #setsList{display:flex;gap:8px;align-items:center}.setchip{white-space:nowrap;padding:6px 12px;font-size:clamp(11px,1.35vw,15px);font-weight:800;border:1px solid #e8ba37;border-radius:8px;background:#292217;color:#fff}.setchip strong{color:#ffe278}.no-sets{color:#bdc0c5;font-size:12px}
+.players{order:1;display:grid;grid-template-columns:1fr;gap:10px}.player{display:grid;grid-template-columns:clamp(69px,11vw,134px) minmax(0,1.45fr) minmax(280px,1.42fr);grid-template-areas:'avatar identity controls';align-items:center;gap:clamp(8px,1.7vw,19px);border:2px solid #ee1a45;background:linear-gradient(115deg,#1b1b20,#090a0d 75%);border-radius:20px;padding:clamp(9px,1.5vw,17px);box-shadow:0 5px 19px #0004;min-height:clamp(120px,16vw,172px)}.player:nth-child(2){border-color:#e91a47}.avatar{grid-area:avatar;width:clamp(68px,11vw,134px);aspect-ratio:1;border:4px solid #f4f4f6;border-radius:50%;display:grid;place-items:center;background:linear-gradient(125deg,#4d1833,#9e1234);color:#fff;font-size:clamp(25px,3.5vw,41px);font-weight:950;overflow:hidden}.avatar.blue{background:linear-gradient(125deg,#244869,#788c9f)}.avatar img{width:100%;height:100%;object-fit:cover}.identity{min-width:0;grid-area:identity}.identity b{display:block;font-size:clamp(19px,3.1vw,43px);line-height:1.02;letter-spacing:-.035em;font-weight:1000;font-style:italic;text-transform:uppercase;overflow-wrap:anywhere;max-width:100%}.identity small{display:block;color:#d4d7de;font-size:clamp(10px,1.2vw,14px);font-weight:800;margin-top:8px}.controls{grid-area:controls;display:grid;grid-template-columns:minmax(58px,.86fr) minmax(72px,1.06fr) minmax(58px,.86fr);gap:clamp(7px,1.25vw,15px);align-items:stretch;width:100%}.control{height:clamp(65px,9vw,117px);border:3px solid #fff;border-radius:clamp(10px,1.7vw,22px);font-size:clamp(38px,6.6vw,89px);font-weight:1000;line-height:1;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,#eb0a39,#930018);box-shadow:inset 0 -7px 0 #55001055}.control b{display:none}.control.minus{background:linear-gradient(150deg,#cf1737,#8b021b)}.control:active:not(:disabled){filter:brightness(1.2);transform:scale(.97)}.gamecount{height:clamp(65px,9vw,117px);display:grid;place-items:center;grid-area:unset;border-radius:clamp(10px,1.6vw,20px);background:#fff;color:#08090b;font-weight:1000;font-size:clamp(49px,8.5vw,119px);line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;box-shadow:inset 0 -5px 0 #ccd1d9}
+.boardfooter{order:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 4px}.hint{font-size:clamp(11px,1.22vw,14px);color:#d0d5df;line-height:1.35}.hint strong{color:#fff}.unbutton{min-height:52px;padding:9px 18px;white-space:nowrap;border:2px solid #a2a3ae;border-radius:13px;background:#1a1b20;color:#fff;font-size:clamp(13px,1.5vw,17px);font-weight:950}
+.publisharea{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.65fr);grid-template-areas:'publish summary' 'publish hint';align-items:center;gap:3px 14px}.publish{grid-area:publish;min-height:clamp(67px,8vw,92px);border-radius:16px;border:3px solid #ffe680;background:linear-gradient(140deg,#ffe523,#ffb900);color:#08090b;font-size:clamp(19px,3vw,39px);font-weight:1000;letter-spacing:-.025em;box-shadow:0 0 19px #ffc0004b}.publish:disabled{opacity:.65;color:#242017;box-shadow:none}.publisharea .summary{grid-area:summary;color:#fff;font-size:clamp(12px,1.4vw,17px);display:flex;align-items:center;gap:8px;justify-content:space-between}.publisharea .summary b{font-size:clamp(13px,1.7vw,20px);color:#ffdd48}.publisharea #publishHint{grid-area:hint;color:#c3dfca}
+.secondaryactions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.secondaryactions button{min-height:59px;background:linear-gradient(125deg,#16161a,#2c101a);border:2px solid #e62b4d;color:#fff;border-radius:13px;font-weight:900;font-size:clamp(12px,1.5vw,18px);padding:8px}.secondaryactions .finish{border-color:#e83653}.secondaryactions .retire{background:#24121a;border-color:#da5e72}.secondaryactions .reset{border-color:#4c4d59;background:#121318;color:#c7c9d2}
+.privacy{font-size:11px;color:#a6aeba;line-height:1.4;text-align:center}.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:110;max-width:calc(100vw - 24px);width:max-content;border-radius:12px;padding:12px 17px;background:#203029;color:#fff;font-size:14px;font-weight:850;box-shadow:0 8px 28px #0009}.toast[hidden]{display:none}
+.dialog{width:min(94vw,550px);max-height:90dvh;overflow-y:auto;border:2px solid #ba0d34;border-radius:17px;background:#fff;color:#13151e;padding:0;box-shadow:0 22px 65px #0008}.dialog::backdrop{background:#000c}.dialogbody{padding:22px;display:grid;gap:13px}.dialog h3{margin:0;font-size:24px;color:#242631}.dialog p{margin:0;white-space:pre-line;font-size:15px;color:#404754;line-height:1.5}.dialog label{font-size:14px;color:#253041;font-weight:850}.dialog input,.dialog select{width:100%;min-height:54px;font-size:17px;padding:10px 12px;border:1px solid #a9b0bc;border-radius:11px;background:#fff;color:#101419}.dialog .buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dialog button{min-height:55px;padding:10px;border:1px solid #aab0bc;border-radius:12px;background:#f4f5f8;color:#181d25;font-size:16px;font-weight:900}.dialog button.primary{background:#a60024;color:white;border:0}.dialog button.danger{background:#a60024;color:white;border:0}.dialog .inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dialog small{font-size:12px;color:#636873}.dialog .alert{background:#fff6d8;border:1px solid #e4c461;border-radius:10px;padding:12px;font-size:13px;color:#614800}
+.hidden{display:none!important}
+@media (min-width:900px) and (orientation:landscape){main{gap:8px;padding:8px 14px 22px}.intro{padding:7px 13px}.player{min-height:118px}.boardtop{padding:7px 14px}.previous{padding:5px 12px}.statusbar{padding:5px 13px}.secondaryactions button{min-height:54px}}
+@media (max-width:830px){.player{grid-template-columns:clamp(70px,12vw,104px) minmax(0,1fr);grid-template-areas:'avatar identity' 'controls controls';padding:13px;gap:10px;min-height:0}.avatar{width:clamp(70px,12vw,104px)}.controls{grid-template-columns:minmax(60px,.9fr) minmax(75px,1fr) minmax(60px,.9fr)}.control,.gamecount{height:clamp(66px,12vw,90px)}.gamecount{font-size:clamp(53px,11vw,76px)}.intro .formatbadge{max-width:33%;white-space:normal;text-align:center}.publisharea{grid-template-columns:1fr;grid-template-areas:'summary' 'publish' 'hint'}.secondaryactions{grid-template-columns:1fr 1fr}.secondaryactions .reset{grid-column:1/-1}.boardfooter{gap:8px}}
+@media (min-width:831px) and (max-width:1050px){.player{grid-template-columns:95px minmax(0,1.3fr) minmax(270px,1.5fr)}.avatar{width:95px}.identity b{font-size:clamp(19px,2.8vw,31px)}}
+@media(max-width:440px){header{padding:7px 9px 9px}.headerinner{gap:7px}.crest{width:57px;height:57px}.brand h1{font-size:19px;letter-spacing:-.04em}.brand .eyebrow{font-size:9px}.courtmark{min-width:71px;font-size:15px;padding:7px 6px}.courtmark small{font-size:8px}main{padding:8px 8px 28px;gap:8px}.intro{padding:9px}.intro h2{font-size:12px}.intro p{display:none}.intro .meta{font-size:10px}.intro .formatbadge{font-size:9px;padding:6px}.statusbar{padding:7px 8px}.statuspill{font-size:10px}.demo{font-size:9px;padding:4px 6px}.player{padding:9px;border-radius:14px;gap:8px}.avatar{width:69px}.identity b{font-size:clamp(17px,5vw,23px)}.identity small{font-size:10px;margin-top:4px}.controls{gap:7px}.control,.gamecount{height:68px;border-width:2px;border-radius:12px}.control{font-size:50px}.gamecount{font-size:61px}.previous{padding:7px}.boardfooter{align-items:center}.boardfooter .hint{font-size:10px}.unbutton{min-height:49px;padding:8px 10px;font-size:12px}.publish{font-size:22px;min-height:66px}.secondaryactions button{font-size:12px;min-height:54px;padding:6px}.startbanner{padding:9px;gap:8px;font-size:11px}.startbanner button{padding:7px;font-size:13px;min-height:48px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* Orden de lectura explícito: los marcadores deben ir antes de los botones de publicar */
+main>.statusbar{order:0}main>.intro{order:1}main>.startbanner{order:2}.scoreboard>.boardtop{order:3}.scoreboard>.players{order:4}.scoreboard>.previous{order:5}.scoreboard>.boardfooter{order:6}main>.publisharea{order:7}main>.secondaryactions{order:8}main>.privacy{order:9}
+</style>
+
+<style id="campeador-tablet-v04-auto">
+/* V0.4 — zona de estado en vez de botón de publicar */
+.publisharea{display:none!important}
+.autopublish{order:7;display:flex;align-items:center;gap:14px;min-height:60px;padding:11px 16px;border:1px solid #2c9266;border-radius:14px;background:linear-gradient(105deg,#13271e,#102017 70%,#1d2123);box-shadow:inset 4px 0 #33e28b}
+.autopublish-check{flex:0 0 42px;display:grid;place-items:center;width:42px;height:42px;background:#1f8757;color:#fff;border-radius:12px;font-weight:950;font-size:26px}
+.autopublish>div:nth-child(2){flex:1;min-width:0}.autopublish strong{font-size:clamp(12px,1.3vw,16px);font-weight:950;color:#aaffd0;display:block}.autopublish small{display:block;color:#d9e3df;line-height:1.35;font-size:clamp(10px,1.1vw,13px);margin-top:3px}.auto-live-tag{font-size:12px;font-weight:950;padding:7px 10px;color:#0c1d13;border-radius:8px;background:#47f49a}
+.statuspill.busy{color:#ffd86d}.statuspill.busy .pulse{background:#ffcf24}.statuspill.error{color:#ffb1b8}.statuspill.error .pulse{background:#e42c46}
+.unbutton{min-height:58px;border-color:#ffc628;background:linear-gradient(110deg,#5d3810,#301f0f);color:#fff3c9}
+.unbutton:disabled{opacity:.52}
+@media (max-width: 440px){.autopublish{padding:9px 10px;gap:8px;min-height:54px}.autopublish-check{width:34px;height:34px;flex-basis:34px;font-size:21px}.auto-live-tag{font-size:10px;padding:6px}.autopublish strong{font-size:11px}.autopublish small{font-size:10px}}
+</style>
+</head>
+<body>
+<header><div class="headerinner"><img class="crest" src="assets/escudo-campeador.png" alt="Escudo del Club de Tenis Campeador"><div class="brand"><div class="eyebrow">CONTROL DE PISTA · JUEGOS</div><h1>CAMPEADOR <span>LIVE SCORE</span></h1></div><div class="courtmark"><small>TABLET DEMO*</small><span id="courtName">PISTA 1</span></div></div></header>
+<main>
+<div class="statusbar"><span id="status" class="statuspill saved"><span class="pulse"></span><span id="statusText">Guardado en este dispositivo</span></span><span class="demo">DEMO LOCAL · NO CLOUDFLARE</span></div>
+<section class="intro"><div class="introgrid"><div><div class="meta" id="meta">PARTIDO DE DEMOSTRACIÓN · CADETE MASCULINO</div><h2 id="matchTitle">Rubén Delgado Zaloña vs Javier Grande Tabares</h2><p id="matchSub">Selecciona «Iniciar partido» para activar el contador.</p></div><div class="formatbadge" id="formatName">2 sets + super TB</div></div></section>
+<div class="startbanner" id="startBanner"><div><strong>Partido listo para comenzar</strong>Confirma los nombres y pulsa Iniciar. Cada pulsación se guarda al instante en este navegador; no se envía al servidor del club.</div><button id="startButton">Iniciar partido</button></div>
+<section class="scoreboard" aria-label="Marcador del partido"><div class="boardtop"><span class="stage" id="stage">SET 1 · PREPARADO</span><span class="time" id="timer">00:00:00</span></div><div class="previous"><span class="title">SETS ANTERIORES</span><div id="setsList" style="display:flex;gap:8px"><span class="no-sets">Sin sets terminados</span></div></div><div class="players" id="players"></div><div class="boardfooter"><div class="hint" id="gameHint">Cada pulsación se guarda automáticamente. Deshacer funciona después de guardar.</div><button class="unbutton" id="undoButton">↶ Deshacer</button></div></section>
+<section class="autopublish" aria-live="polite"><div class="autopublish-check" aria-hidden="true">✓</div><div><strong>ACTUALIZACIÓN AUTOMÁTICA</strong><small id="autoPublishStatus">Todo cambio válido se guarda al instante y aparece en la TV de demostración del mismo navegador.</small></div><span class="auto-live-tag">AUTO</span></section>
+<div class="secondaryactions"><button id="finishButton" class="finish">⚑ Finalizar partido</button><button id="retireButton" class="retire">⊗ Retirada / WO</button><button id="resetButton" class="reset">↺ Reiniciar demostración</button></div>
+<div class="privacy">*La asociación de pista de esta versión es una simulación local. No supone autorización del servidor. La vista «TV sincronizada · DEMO» solo funciona entre pestañas del MISMO navegador y origen (con almacenamiento local). No se comunica entre dispositivos ni accede a Cloudflare. No modifica la PWA principal, reservas ni resultados oficiales.</div>
+</main>
+<dialog class="dialog" id="dialog"><form method="dialog" id="modalForm"><div class="dialogbody"><h3 id="dialogTitle"></h3><p id="dialogText"></p><div id="dialogExtra"></div><div class="buttons"><button value="cancel" id="dialogCancel">Cancelar</button><button class="primary" value="ok" id="dialogOk">Confirmar</button></div></div></form></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="live-bridge.js"></script>
+<script>
+'use strict';
+(() => {
+const params=new URLSearchParams(location.search);
+const court=params.get('court')==='2'?2:1;
+const liveMode=params.get('live')==='1';
+const inputFormat=params.get('format');
+const format=['super','best3','single','short','two'].includes(inputFormat)?inputFormat:'super';
+const KEY=liveMode?`campeador-live-score-v0.5-live-court-${court}`:`campeador-live-score-v0.4-demo-court-${court}-format-${format}`;
+const LEGACY_KEY=`campeador-live-score-v0.3-demo-court-${court}-format-${format}`;
+const TV_KEY=`campeador-live-score-v0.4-demo-live-court-${court}`;
+const CHAN='campeador-live-score-v0.4-same-origin-demo';
+const bc=typeof BroadcastChannel==='function'?new BroadcastChannel(CHAN):null;
+const $=id=>document.getElementById(id);
+const defaults=court===1?{a:'JUGADOR DEMO A',b:'JUGADOR DEMO B',category:'PARTIDO DE PRUEBA'}:{a:'JUGADOR DEMO C',b:'JUGADOR DEMO D',category:'PARTIDO DE PRUEBA'};
+const formats={super:{label:'2 sets + super TB',setsToWin:2,short:false,super:true,maxNormal:2},best3:{label:'Mejor de 3 sets',setsToWin:2,short:false,super:false,maxNormal:3},single:{label:'Un solo set',setsToWin:1,short:false,super:false,maxNormal:1},short:{label:'Sets cortos (a 4)',setsToWin:2,short:true,super:false,maxNormal:3},two:{label:'Dos sets (empate posible)',setsToWin:2,short:false,super:false,maxNormal:2}};
+const fresh=()=>({version:4,court,a:defaults.a,b:defaults.b,category:defaults.category,format,state:'ready',startedAt:null,finishedAt:null,sets:[{a:0,b:0,tb:null}],updatedAt:null,lastSaveAt:null,outcome:'normal',retiredSide:null,winnerSide:null,history:[]});
+const clone=x=>JSON.parse(JSON.stringify(x));
+function restore(){
+ try{
+  const x=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(x&&x.version===4&&x.court===court&&(liveMode||x.format===format)&&Array.isArray(x.sets)&&x.sets.length&&['ready','playing','finished'].includes(x.state))return x;
+  const old=liveMode?null:JSON.parse(localStorage.getItem(LEGACY_KEY)||'null');
+  if(old&&old.version===3&&old.court===court&&old.format===format&&Array.isArray(old.sets)){
+   const n=fresh();for(const key of ['a','b','category','state','startedAt','finishedAt','outcome','retiredSide','winnerSide'])if(old[key]!==undefined)n[key]=old[key];
+   n.sets=clone(old.sets);if(old.state==='playing'&&old.draft&&!n.sets[n.sets.length-1]?.super){const last=n.sets[n.sets.length-1];last.a=Number(old.draft.a)||0;last.b=Number(old.draft.b)||0;}
+   n.updatedAt=old.lastSaveAt||old.publishedAt||null;return n;
+  }
+ }catch(e){console.warn('No se puede recuperar la demo',e)}
+ return fresh();
+}
+let m=restore();let toastTimer,lockAt=0;let liveReady=!liveMode;
+let remoteStatus='Conectando…',remoteStatusClass='pending',liveConflict=false;
+const bridge=liveMode?window.CampeadorLive.createTablet({court,
+ onRemote:next=>{m=next;try{localStorage.setItem(KEY,JSON.stringify(m))}catch(e){}render()},
+ onStatus:(mode,message)=>{remoteStatus=message;remoteStatusClass=mode;if(mode==='saved')liveReady=true;render()},
+ onConflict:()=>{liveConflict=true;render();toast('Conflicto de tanteo: consulta al administrador antes de continuar.')}
+}):null;
+
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function initials(n){return String(n).split(/\s+/).slice(0,2).map(s=>s[0]||'').join('').toUpperCase()}
+function current(){return m.sets[m.sets.length-1]}
+function validSet(a,b){if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<0)return false;const lo=Math.min(a,b),hi=Math.max(a,b);if(formats[m.format].short)return(hi===4&&lo<=2)||(hi===5&&(lo===3||lo===4));return(hi===6&&lo<=4)||(hi===7&&(lo===5||lo===6));}
+function tbNeeded(s){return !s.super&&validSet(s.a,s.b)&&(formats[m.format].short?Math.min(s.a,s.b)===4:Math.min(s.a,s.b)===6)}
+function tbValid(tb,set){return tb&&Number.isInteger(tb.a)&&Number.isInteger(tb.b)&&Math.max(tb.a,tb.b)>=7&&Math.abs(tb.a-tb.b)>=2&&(tb.a>tb.b)===(set.a>set.b)}
+function matchScore(){let a=0,b=0;for(const s of m.sets){if(s.super){if(Math.max(s.a,s.b)>=10&&Math.abs(s.a-s.b)>=2){if(s.a>s.b)a++;else b++;}}else if(validSet(s.a,s.b)){if(s.a>s.b)a++;else b++;}}return{a,b}}
+function isMatchComplete(){const f=formats[m.format],sc=matchScore(),norm=m.sets.filter(s=>!s.super).length;if(f.super)return sc.a===2||sc.b===2;if(m.format==='two')return norm===2&&m.sets.every(s=>validSet(s.a,s.b));return sc.a>=f.setsToWin||sc.b>=f.setsToWin}
+function ensureNextSet(){const f=formats[m.format],n=m.sets.length,sc=matchScore();if(isMatchComplete())return;if(f.super&&n===2&&sc.a===1&&sc.b===1){m.sets.push({a:0,b:0,super:true});return}if(n<f.maxNormal)m.sets.push({a:0,b:0,tb:null})}
+function snap(){const {history,...rest}=m;return clone(rest)}
+function checkpoint(){m.history=Array.isArray(m.history)?m.history:[];m.history.push(snap());if(m.history.length>60)m.history.shift()}
+function persist(kind='game'){
+ m.updatedAt=new Date().toISOString();m.lastSaveAt=m.updatedAt;
+ try{
+  const data=JSON.stringify(m);localStorage.setItem(KEY,data);
+  if(liveMode){if(!bridge?.enqueue(kind,m))return false}
+  else{localStorage.setItem(TV_KEY,data);if(bc)bc.postMessage({type:'updated',court,updatedAt:m.updatedAt});}
+  return true;
+ }catch(e){console.error(e);return false}
+}
+function commit(action,kind='game'){
+ if(liveMode&&(!liveReady||liveConflict||!bridge?.ready)){toast('Marcador no disponible: comprueba la conexión o el conflicto.');return false}
+ const old=clone(m);checkpoint();action();if(!persist(kind)){m=old;render();toast('No se pudo guardar el cambio. Comprueba el almacenamiento del navegador.');return false}render();return true
+}
+function sec(ms){let n=Math.max(0,Math.floor(ms/1000));const h=String(Math.floor(n/3600)).padStart(2,'0'),mn=String(Math.floor(n%3600/60)).padStart(2,'0'),ss=String(n%60).padStart(2,'0');return h+':'+mn+':'+ss}
+function updateTime(){const end=m.finishedAt?Date.parse(m.finishedAt):Date.now();$('timer').textContent=sec(m.startedAt?end-Date.parse(m.startedAt):0)}
+function canAdd(side){if(m.state!=='playing'||isMatchComplete())return false;const s=current();if(s.super||validSet(s.a,s.b))return false;const a=s.a+(side==='a'?1:0),b=s.b+(side==='b'?1:0);return a<=(formats[m.format].short?5:7)&&b<=(formats[m.format].short?5:7)}
+function statusText(){if(liveMode)return remoteStatus;if(m.state==='finished')return 'Finalizado · guardado automáticamente (demo local)';if(m.state==='ready')return 'Preparado · demo guardada en este navegador';return navigator.onLine?'Guardado automáticamente · TV local sincronizable':'Sin red · cambios guardados en este navegador'}
+function render(){
+ document.title=`CAMPEADOR LIVE SCORE · Pista ${court}`;
+ $('courtName').textContent=`PISTA ${court}`;$('meta').textContent=`${m.category} · PARTIDO DE DEMOSTRACIÓN`;$('matchTitle').textContent=m.a+' vs '+m.b;$('formatName').textContent=formats[m.format].label;
+ $('matchSub').textContent=m.state==='ready'?'Confirma las identidades de la demo e inicia el partido.':m.state==='finished'?'Partido finalizado. Deshacer puede recuperar el estado anterior.':'Cada pulsación válida se guarda automáticamente en este navegador.';
+ $('startBanner').classList.toggle('hidden',m.state!=='ready');$('statusText').textContent=statusText();$('status').className='statuspill '+(liveMode?(remoteStatusClass==='saved'?'saved':remoteStatusClass==='pending'?'dirty':'offline'):(!navigator.onLine?'offline':'saved'));
+ const active=current(),index=m.sets.length;
+ $('stage').textContent=m.state==='finished'?(m.outcome==='retirement'?'FINALIZADO · RET':m.outcome==='wo'?'FINALIZADO · WO':'PARTIDO FINALIZADO'):m.state==='ready'?'SET 1 · PREPARADO':active.super?'SUPER TIE-BREAK · PENDIENTE':'SET '+index+' · EN JUEGO';
+ $('setsList').innerHTML=m.sets.length<=1?'<span class="no-sets">Sin sets terminados</span>':m.sets.slice(0,-1).map((s,i)=>`<span class="setchip">${s.super?'STB':'S'+(i+1)} <strong>${s.a} – ${s.b}</strong>${s.tb?` <sup>${Math.min(s.tb.a,s.tb.b)}</sup>`:''}</span>`).join('');
+ $('players').innerHTML=[['a',m.a,''],['b',m.b,'blue']].map(([side,name,color])=>`<div class="player"><div class="avatar ${color}" aria-label="Sin fotografía pública de ${esc(name)}">${initials(name)}</div><div class="identity"><b>${esc(name)}</b><small>${m.state==='finished'&&m.outcome==='wo'&&m.retiredSide===side?'NO PRESENTADO':m.state==='finished'&&m.outcome==='retirement'&&m.retiredSide===side?'RETIRADA':side==='a'?'JUGADOR 1':'JUGADOR 2'}</small></div><div class="controls"><button class="control minus" data-action="minus" data-side="${side}" aria-label="Restar un juego a ${esc(name)}" ${m.state!=='playing'||active.super||active[side]<=0?'disabled':''}>−</button><div class="gamecount" aria-label="Juegos de ${esc(name)}">${active.super?'—':active[side]}</div><button class="control plus" data-action="plus" data-side="${side}" aria-label="Sumar un juego a ${esc(name)}" ${!canAdd(side)?'disabled':''}>+</button></div></div>`).join('');
+ $('undoButton').disabled=!(m.history?.length);$('undoButton').textContent=`↶ Deshacer${m.history?.length?' ('+m.history.length+')':''}`;
+ $('finishButton').disabled=m.state!=='playing';$('retireButton').disabled=m.state==='finished';
+ if(liveMode&&(!liveReady||liveConflict)){document.querySelectorAll('#players button,.secondaryactions button,#startButton,#undoButton').forEach(x=>x.disabled=true)}
+ $('autoPublishStatus').textContent=liveMode?'Cada pulsación se envía al Worker y la televisión se actualiza sin recargar. Si no hay Internet, los cambios quedan pendientes hasta reconectar.':m.state==='playing'?'Cada pulsación se guarda al instante; prueba la TV sincronizada en otra pestaña de este navegador.':m.state==='finished'?'Resultado final guardado localmente; disponible para deshacer.':'Inicia el partido; luego cada +/− será automático.';
+ $('gameHint').innerHTML=active.super?'<strong>Super tie-break:</strong> introduce el tanteo final desde «Finalizar partido».':m.state==='finished'?'<strong>Partido terminado.</strong> Puedes deshacer el cierre si fue un error.':isMatchComplete()?'<strong>Encuentro completado:</strong> pulsa Finalizar partido (con confirmación).':'<strong>Auto guardado:</strong> cada + / − se refleja inmediatamente en la TV de demostración.';
+ updateTime();
+}
+function toast(msg){const e=$('toast');clearTimeout(toastTimer);e.textContent=msg;e.hidden=false;toastTimer=setTimeout(()=>e.hidden=true,3200)}
+function modal(title,message,options={}){return new Promise(resolve=>{const d=$('dialog'),f=$('modalForm'),ex=$('dialogExtra');f.reset();$('dialogTitle').textContent=title;$('dialogText').textContent=message;ex.innerHTML=options.extra||'';$('dialogOk').textContent=options.ok||'Confirmar';$('dialogOk').className=options.danger?'danger':'primary';const handler=()=>{d.removeEventListener('close',handler);resolve(d.returnValue==='ok'?Object.fromEntries(new FormData(f).entries()):null)};d.addEventListener('close',handler);d.showModal()})}
+async function maybeTieBreak(setIndex){
+ const s=m.sets[setIndex];if(!s||!tbNeeded(s)||s.tb)return;
+ const answer=await modal('Tie-break del set','Opcional: introduce el resultado final del tie-break. El tanteo por juegos YA está guardado en la demo. Puedes cancelar.',{ok:'Guardar tie-break',extra:`<div class="inputs"><label>${esc(m.a)}<input name="tba" type="number" min="0" max="99" placeholder="7" required inputmode="numeric"></label><label>${esc(m.b)}<input name="tbb" type="number" min="0" max="99" placeholder="5" required inputmode="numeric"></label></div>`});
+ if(!answer)return;
+ const tb={a:Number(answer.tba),b:Number(answer.tbb)};
+ if(!tbValid(tb,s)){toast('Tie-break inválido. Deben ganarse 7 puntos con diferencia de 2 y coincidir con el ganador del set.');return}
+ commit(()=>{if(m.sets[setIndex])m.sets[setIndex].tb=tb},'tiebreak');
+}
+function change(side,delta){
+ if(m.state!=='playing'||current().super)return;
+ const now=performance.now();if(now-lockAt<180)return;
+ const s=current(),next=s[side]+delta;
+ if(next<0||next>(formats[m.format].short?5:7)||delta>0&&!canAdd(side))return;
+ lockAt=now;
+ const setIndex=m.sets.length-1,willComplete=validSet(side==='a'?next:s.a,side==='b'?next:s.b);
+ if(commit(()=>{current()[side]=next;if(willComplete)ensureNextSet();})){if(navigator.vibrate)navigator.vibrate(15);if(willComplete&&tbNeeded(m.sets[setIndex]))maybeTieBreak(setIndex);}
+}
+async function undo(){
+ if(!m.history?.length)return;
+ if(m.state==='finished'){
+  const ok=await modal('Reabrir partido mediante Deshacer','Vas a revertir la última acción, incluida la finalización del partido. Esta demo no modifica resultados oficiales.',{ok:'Reabrir y deshacer',danger:true});if(!ok)return;
+ }
+ const previous=m.history.pop(),older=m.history;
+ m={...previous,history:older};
+ if(!persist('undo')){m={...m,history:[]};toast('No se ha podido guardar la corrección.');return}
+ render();toast('↶ Última modificación deshecha · TV de demostración actualizada');
+}
+async function start(){if(m.state!=='ready')return;const ok=await modal('Iniciar partido',`${m.a} vs ${m.b}.\n\n¿Es la pista y el encuentro correcto?`,{ok:'Iniciar partido'});if(!ok)return;commit(()=>{m.state='playing';m.startedAt=new Date().toISOString()},'start');}
+async function finish(){
+ if(m.state!=='playing')return;
+ const superCurrent=current().super;
+ let superScore=null;
+ if(superCurrent){const x=await modal('Super tie-break final','Introduce el tanteo TOTAL del super tie-break, no los puntos individuales.',{ok:'Continuar',extra:`<div class="inputs"><label>${esc(m.a)}<input name="sta" type="number" min="0" max="99" required inputmode="numeric" placeholder="10"></label><label>${esc(m.b)}<input name="stb" type="number" min="0" max="99" required inputmode="numeric" placeholder="8"></label></div>`});if(!x)return;
+  const a=Number(x.sta),b=Number(x.stb);if(!Number.isInteger(a)||!Number.isInteger(b)||Math.max(a,b)<10||Math.abs(a-b)<2){toast('Super tie-break inválido: mínimo 10 puntos y diferencia de 2.');return}superScore={a,b};
+ }
+ // Comprobar el resultado previsto SIN modificar el estado vigente antes de confirmar.
+ const original=clone(m),trial=clone(m);if(superScore){const last=trial.sets[trial.sets.length-1];last.a=superScore.a;last.b=superScore.b;}
+ m=trial;const complete=isMatchComplete(),score=matchScore();m=original;
+ if(!complete){toast('No se puede finalizar: el marcador todavía no corresponde a un partido terminado.');return}
+ const ok=await modal('Finalizar encuentro',`Resultado de sets: ${score.a} – ${score.b}.\n\n¿Finalizar el partido? No se enviará a la liga oficial.`,{ok:'Sí, finalizar partido',danger:true});if(!ok)return;
+ commit(()=>{if(superScore){current().a=superScore.a;current().b=superScore.b;}m.state='finished';m.finishedAt=new Date().toISOString()},'finish');toast(liveMode?'✓ Partido finalizado · pendiente de sincronización':'✓ Partido finalizado en la demo');
+}
+async function retire(){
+ if(m.state==='finished')return;
+ const ready=m.state==='ready';
+ const info=await modal('Retirada o no presentación','Selecciona el tipo y el jugador. Después se pedirá confirmación del cierre.',{ok:'Continuar',extra:`<label>Tipo de incidencia<select name="type"><option value="retirement" ${ready?'disabled':''}>Retirada (partido iniciado)</option><option value="wo" ${ready?'selected':''}>WO (no presentación)</option></select></label><label>Jugador retirado / no presentado<select name="side"><option value="">Seleccionar jugador…</option><option value="a">${esc(m.a)}</option><option value="b">${esc(m.b)}</option></select></label>`});
+ if(!info)return;if(!['a','b'].includes(info.side)||!['retirement','wo'].includes(info.type)){toast('Selecciona el jugador y el tipo de incidencia.');return}
+ if(info.type==='retirement'&&m.state!=='playing'||info.type==='wo'&&m.state!=='ready'){toast('El tipo de incidencia no corresponde al estado del partido.');return}
+ const kind=info.type==='wo'?'NO PRESENTACIÓN (WO)':'RETIRADA (RET)',loser=info.side==='a'?m.a:m.b,winner=info.side==='a'?m.b:m.a;
+ const ok=await modal('Confirmar '+kind,`${loser}: ${kind}.\nGanador: ${winner}.\n\n¿Cerrar el encuentro? Podrás deshacer un cierre erróneo.`,{ok:'Confirmar cierre',danger:true});if(!ok)return;
+ commit(()=>{m.outcome=info.type;m.retiredSide=info.side;m.winnerSide=info.side==='a'?'b':'a';m.finishedAt=new Date().toISOString();m.state='finished'},info.type==='wo'?'wo':'retirement');
+}
+async function reset(){if(liveMode){toast('Para reiniciar un marcador en directo utiliza el panel de administración.');return}const ok=await modal('Reiniciar demostración','Se borrará el marcador local de esta pista y formato. No afecta al club ni a la liga.',{ok:'Borrar demo',danger:true});if(!ok)return;const older=clone(m);m=fresh();if(!persist()){m=older;toast('No se pudo reiniciar.');return}render()}
+$('players').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;change(b.dataset.side,b.dataset.action==='plus'?1:-1)});
+$('undoButton').onclick=undo;$('startButton').onclick=start;$('finishButton').onclick=finish;$('retireButton').onclick=retire;$('resetButton').onclick=reset;
+if(liveMode){$('resetButton').hidden=true;document.querySelector('.demo').textContent='CLOUDFLARE · PISTA '+court;document.querySelector('.privacy').textContent='FASE 3 V0.5 · Sistema independiente de pruebas. Los cambios se guardan en Cloudflare y se transmiten a la TV en directo. NO se envían resultados a la liga oficial.';}
+window.addEventListener('storage',e=>{if(e.key!==KEY)return;m=restore();render()});
+window.addEventListener('online',render);window.addEventListener('offline',render);
+// Solo visualización demo entre pestañas del mismo origen; no conecta dispositivos físicos.
+if(!liveMode){if(!localStorage.getItem(KEY))persist();else try{localStorage.setItem(TV_KEY,JSON.stringify(m))}catch(e){}}
+render();if(liveMode){bridge.boot().then(ok=>{liveReady=ok;render()});window.addEventListener('online',()=>bridge.boot().then(ok=>{liveReady=ok;render()}));}
+setInterval(updateTime,1000);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body></html>

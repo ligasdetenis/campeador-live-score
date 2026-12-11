@@ -1,0 +1,175 @@
+// CAMPEADOR LIVE SCORE · Fase 3 / v0.5.0
+// Worker y Durable Object completamente independientes de la liga existente.
+import { DurableObject } from 'cloudflare:workers';
+
+const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
+const MAX_PAYLOAD = 30000;
+const clean = v => typeof v === 'string' ? v.trim() : '';
+const respond = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status, headers: {...JSON_HEADERS,...headers}});
+const fresh = court => ({ version:4, court, a: court===1?'JUGADOR DEMO A':'JUGADOR DEMO C', b:court===1?'JUGADOR DEMO B':'JUGADOR DEMO D', category:'PARTIDO DE PRUEBA', format:'super', state:'ready', startedAt:null,finishedAt:null,sets:[{a:0,b:0,tb:null}],updatedAt:null,lastSaveAt:null,outcome:'normal',retiredSide:null,winnerSide:null,history:[] });
+const formats=new Set(['super','best3','single','short','two']);
+function isISO(v) {return typeof v==='string' && !Number.isNaN(Date.parse(v)) && v.length<50;}
+function validSet(a,b,format) {
+ if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<0) return false;
+ const hi=Math.max(a,b),lo=Math.min(a,b);
+ return format==='short' ? (hi===4&&lo<=2)||(hi===5&&(lo===3||lo===4)) : (hi===6&&lo<=4)||(hi===7&&(lo===5||lo===6));
+}
+function wins(s,format) {let a=0,b=0;for(const x of s){if(x.super){if(Math.max(x.a,x.b)>=10&&Math.abs(x.a-x.b)>=2)x.a>x.b?a++:b++;}else if(validSet(x.a,x.b,format)){x.a>x.b?a++:b++;}}return {a,b};}
+function complete(m) {
+ const sc=wins(m.sets,m.format),normal=m.sets.filter(s=>!s.super).length;
+ if(m.format==='two')return normal===2&&m.sets.every(x=>validSet(x.a,x.b,m.format));
+ return sc.a>=(m.format==='single'?1:2)||sc.b>=(m.format==='single'?1:2);
+}
+function validateModel(m,court) {
+ if(!m || typeof m!=='object' || m.version!==4 || m.court!==court) return 'Identificación de pista incorrecta';
+ if(!formats.has(m.format)||!['ready','playing','finished'].includes(m.state))return 'Formato o estado incorrecto';
+ if(typeof m.a!=='string'||typeof m.b!=='string'||m.a.length>110||m.b.length>110||!m.a.trim()||!m.b.trim())return 'Jugadores no válidos';
+ if(typeof m.category!=='string'||m.category.length>150)return 'Categoría incorrecta';
+ if(!Array.isArray(m.sets)||!m.sets.length||m.sets.length>3)return 'Número de sets incorrecto';
+ if(!Array.isArray(m.history)||m.history.length>60)return 'Historial incorrecto';
+ for(const x of m.sets){if(!x||!Number.isInteger(x.a)||!Number.isInteger(x.b)||x.a<0||x.b<0||x.a>99||x.b>99)return 'Tanteo no válido';
+  if(!x.super&&(x.a>(m.format==='short'?5:7)||x.b>(m.format==='short'?5:7)))return 'Juegos fuera de rango';
+  if(x.super&&(m.format!=='super'||Math.max(x.a,x.b)>99))return 'Super tie-break incorrecto';
+  if(x.tb!=null){if(!Number.isInteger(x.tb.a)||!Number.isInteger(x.tb.b)||Math.max(x.tb.a,x.tb.b)<7||Math.abs(x.tb.a-x.tb.b)<2||!validSet(x.a,x.b,m.format)|| (x.tb.a>x.tb.b)!==(x.a>x.b))return 'Tie-break incorrecto';}
+ }
+ if(m.state==='playing'&&!isISO(m.startedAt))return 'Falta hora de inicio';
+ if(m.state==='finished'&&!isISO(m.finishedAt))return 'Falta hora de finalización';
+ if(!['normal','retirement','wo'].includes(m.outcome))return 'Tipo de cierre incorrecto';
+ if(m.state==='finished'&&m.outcome==='normal'&&!complete(m))return 'El partido todavía no está completado';
+ if(m.state==='finished'&&m.outcome!=='normal'&&(!['a','b'].includes(m.retiredSide)||m.winnerSide!==(m.retiredSide==='a'?'b':'a')))return 'Ganador de retirada/WO incorrecto';
+ if(m.state==='finished'&&m.outcome==='retirement'&&!isISO(m.startedAt))return 'La retirada exige partido iniciado';
+ return null;
+}
+const withoutHistory = x => {if(!x)return x;const {history,updatedAt,lastSaveAt,...rest}=x;return rest;};
+const equal = (a,b) => JSON.stringify(a)===JSON.stringify(b);
+function validateTransition(before,after,kind,role) {
+ if(role==='admin')return null;
+ if(!equal([before.a,before.b,before.category,before.format],[after.a,after.b,after.category,after.format]))return 'Los datos del encuentro solo los modifica Administración';
+ if(!['start','game','undo','tiebreak','finish','retirement','wo'].includes(kind))return 'Acción no permitida';
+ const prevHist=before.history||[],nextHist=after.history||[];
+ if(kind==='undo'){
+  const back=prevHist.at(-1);
+  if(!back||!equal(withoutHistory(after),withoutHistory(back))||!equal(nextHist.map(withoutHistory),prevHist.slice(0,-1).map(withoutHistory)))return 'Deshacer no coincide con el historial guardado';
+  return null;
+ }
+ // Las acciones normales deben conservar un checkpoint exacto.
+ const expected=[...prevHist.slice(-59),(({history,...x})=>x)(before)];
+ if(!equal(nextHist.map(withoutHistory),expected.map(withoutHistory)))return 'Historial de cambios incoherente';
+ if(kind==='start'){
+  if(before.state!=='ready'||after.state!=='playing'||!isISO(after.startedAt)||!equal(before.sets,after.sets))return 'Inicio no permitido';
+ } else if(kind==='game') {
+  if(!equal([before.finishedAt,before.outcome,before.retiredSide,before.winnerSide],[after.finishedAt,after.outcome,after.retiredSide,after.winnerSide]))return 'Un juego no puede cambiar la finalización';
+  if(before.state!=='playing'||after.state!=='playing'||before.startedAt!==after.startedAt)return 'El partido no está en juego';
+  let original=before.sets,modified=after.sets;
+  if(modified.length!==original.length&&modified.length!==original.length+1)return 'Cambio de set incoherente';
+  const idx=original.length-1,old=original[idx],now=modified[idx];
+  if(old.super||!now||now.super||(!equal(original.slice(0,idx),modified.slice(0,idx))))return 'Set incorrecto';
+  if(Math.abs(now.a-old.a)+Math.abs(now.b-old.b)!==1)return 'Solo se permite un juego por pulsación';
+  if(modified.length===original.length+1&&(!validSet(now.a,now.b,after.format)||!equal(modified[idx+1],modified[idx+1].super?{a:0,b:0,super:true}:{a:0,b:0,tb:null})))return 'Cambio de set incorrecto';
+ } else if(kind==='tiebreak') {
+  if(!equal([before.startedAt,before.finishedAt,before.outcome,before.retiredSide,before.winnerSide],[after.startedAt,after.finishedAt,after.outcome,after.retiredSide,after.winnerSide]))return 'Datos de partido alterados';
+  if(before.state!=='playing'||after.state!=='playing'||after.sets.length!==before.sets.length)return 'Tie-break no permitido';
+  let changes=0;
+  for(let i=0;i<before.sets.length;i++){
+   if(!equal(before.sets[i],after.sets[i])){
+    const old=before.sets[i],now=after.sets[i];
+    if(old.super||!equal({...old,tb:now.tb},now)||old.tb)return 'Cambio de tie-break incorrecto';changes++;
+   }
+  }if(changes!==1)return 'Tie-break incorrecto';
+ } else if(kind==='finish'){
+  if(before.state!=='playing'||after.state!=='finished'||after.outcome!=='normal'||!complete(after))return 'Finalización incorrecta';
+  const lastB=before.sets.at(-1),lastA=after.sets.at(-1);
+  if(before.sets.length!==after.sets.length||!equal(before.sets.slice(0,-1),after.sets.slice(0,-1)))return 'No se permiten cambios de sets al finalizar';
+  if(lastB.super){if(!lastA.super||Math.max(lastA.a,lastA.b)<10||Math.abs(lastA.a-lastA.b)<2)return 'Super tie-break sin completar';}
+  else if(!equal(lastB,lastA))return 'Tanteo modificado al finalizar';
+ } else if(kind==='retirement'||kind==='wo'){
+  if(before.state!==(kind==='wo'?'ready':'playing')||after.state!=='finished'||after.outcome!==kind)return 'Retirada/WO incorrecto';
+  if(!equal(before.sets,after.sets))return 'La retirada no debe modificar los juegos';
+ }
+ return null;
+}
+function sanitizeState(obj){const v=structuredClone(obj);delete v.history;return v;}
+export class CourtScoreRoom extends DurableObject {
+ constructor(ctx,env){super(ctx,env);this.ctx=ctx;this.env=env;this.sql=ctx.storage.sql;
+  this.sql.exec('CREATE TABLE IF NOT EXISTS courts (court INTEGER PRIMARY KEY, rev INTEGER NOT NULL, payload TEXT NOT NULL)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS operations (op_id TEXT PRIMARY KEY, court INTEGER NOT NULL, revision INTEGER NOT NULL, response TEXT NOT NULL)');
+  for(const n of [1,2])this.sql.exec('INSERT OR IGNORE INTO courts(court,rev,payload) VALUES(?,?,?)',n,0,JSON.stringify(fresh(n)));
+ }
+ read(court){const r=this.sql.exec('SELECT rev,payload FROM courts WHERE court=?',court).toArray()[0];return {revision:r.rev,model:JSON.parse(r.payload)};}
+ publicState(){return {ok:true,serverTime:new Date().toISOString(),courts:{'1':this.read(1),'2':this.read(2)}};}
+ broadcast(state){const msg=JSON.stringify({type:'state',...state});for(const s of this.ctx.getWebSockets()){try{s.send(msg)}catch(e){}}}
+ async fetch(request){const path=new URL(request.url).pathname;
+  if(path==='/internal/state')return respond(this.publicState());
+  if(path==='/internal/ws'){
+   if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return respond({ok:false,error:'WebSocket requerido'},426);
+   const pair=new WebSocketPair(),client=pair[0],server=pair[1];this.ctx.acceptWebSocket(server);
+   server.serializeAttachment({access:'public'});
+   server.send(JSON.stringify({type:'state',...this.publicState()}));
+   return new Response(null,{status:101,webSocket:client});
+  }
+  if(path!=='/internal/command')return respond({ok:false,error:'No encontrado'},404);
+  const payload=await request.json().catch(()=>({})),role=request.headers.get('x-ct-internal-role');
+  if(!['court1','court2','admin'].includes(role))return respond({ok:false,error:'No autorizado'},403);
+  const court=Number(payload.court);
+  if(court!==1&&court!==2)return respond({ok:false,error:'Pista no válida'},400);
+  if(role!=='admin'&&role!=='court'+court)return respond({ok:false,error:'Sin permisos para esta pista'},403);
+  if(!/^[a-zA-Z0-9_-]{10,90}$/.test(String(payload.opId||'')))return respond({ok:false,error:'Identificador de acción no válido'},400);
+  const replay=this.sql.exec('SELECT response FROM operations WHERE op_id=?',payload.opId).toArray()[0];if(replay)return respond(JSON.parse(replay.response));
+  const before=this.read(court),expected=Number(payload.expectedRevision);
+  if(!Number.isSafeInteger(expected)||expected<0)return respond({ok:false,error:'Versión obligatoria'},400);
+  if(expected!==before.revision)return respond({ok:false,error:'Conflicto de versión',current:before,code:'CONFLICT'},409);
+  const next=payload.model,err=validateModel(next,court);if(err)return respond({ok:false,error:err},400);
+  const transition=validateTransition(before.model,next,String(payload.kind||''),role);
+  if(transition)return respond({ok:false,error:transition},400);
+  const now=new Date().toISOString();next.updatedAt=now;next.lastSaveAt=now;
+  const revision=before.revision+1;const answer={ok:true,revision,court,model:next,serverTime:now,opId:payload.opId};
+  // Operación de escritura síncrona y atómica en SQLite, con registro de idempotencia.
+  this.ctx.storage.transactionSync(() => {
+   const latest=this.read(court);
+   if(latest.revision!==expected)throw new Error('Concurrent revision mismatch');
+   this.sql.exec('UPDATE courts SET rev=?,payload=? WHERE court=? AND rev=?',revision,JSON.stringify(next),court,before.revision);
+   this.sql.exec('INSERT INTO operations(op_id,court,revision,response) VALUES(?,?,?,?)',payload.opId,court,revision,JSON.stringify(answer));
+  });
+  this.broadcast({ok:true,courts:{[String(court)]:{revision,model:next}},serverTime:now});
+  return respond(answer);
+ }
+ webSocketMessage(ws,message){if(message==='ping'){try{ws.send(JSON.stringify({type:'pong',serverTime:new Date().toISOString()}))}catch(e){}}}
+ webSocketClose(ws,code,reason){try{ws.close(code,reason)}catch(e){}}
+}
+const cors = (origin, env) => {
+ const allowed=String(env.ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
+ return allowed.includes(origin)?{'access-control-allow-origin':origin,'vary':'Origin','access-control-allow-headers':'Authorization, Content-Type','access-control-allow-methods':'GET,POST,OPTIONS','access-control-max-age':'7200'}:null;
+};
+async function hashSecret(value){const bytes=new TextEncoder().encode(value);return new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));}
+async function safeEquals(a,b){if(!a||!b)return false;const x=await hashSecret(a),y=await hashSecret(b);let diff=0;for(let i=0;i<x.length;i++)diff|=x[i]^y[i];return diff===0;}
+async function roleOf(request,env){const auth=clean(request.headers.get('Authorization')).replace(/^Bearer\s+/i,'');if(auth.length<28||auth.length>256)return null;
+ for(const [role,key] of [['admin','ADMIN_TOKEN'],['court1','PISTA1_TOKEN'],['court2','PISTA2_TOKEN']]){
+  if(await safeEquals(auth,env[key]))return role;
+ }return null;
+}
+export default {
+ async fetch(request,env){
+  const url=new URL(request.url),origin=request.headers.get('Origin')||'',allow=cors(origin,env);
+  // CORS fail-closed: solo se permite acceso navegador desde los orígenes declarados.
+  if(origin&&!allow)return respond({ok:false,error:'Origen no autorizado'},403);
+  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:allow||{}});
+  const id=env.SCORE_ROOM.idFromName('CT_CAMPEADOR_SCORE_FASE3_TEST'),stub=env.SCORE_ROOM.get(id);
+  if(url.pathname==='/api/health')return respond({ok:true,service:'campeador-live-score-v0.5',scope:'independent-test'},200,allow||{});
+  if(url.pathname==='/api/state'&&request.method==='GET'){
+   const result=await stub.fetch('https://internal/internal/state');return new Response(result.body,{status:result.status,headers:{...JSON_HEADERS,...(allow||{})}});
+  }
+  if(url.pathname==='/api/ws'&&request.headers.get('Upgrade')?.toLowerCase()==='websocket'){
+   // WebSocket público y estrictamente de lectura. Sin comandos de escritura por este canal.
+   return stub.fetch(new Request('https://internal/internal/ws',{headers:{Upgrade:'websocket'}}));
+  }
+  if(url.pathname==='/api/command'&&request.method==='POST'){
+   const role=await roleOf(request,env);if(!role)return respond({ok:false,error:'Credencial de pista o administrador no válida'},401,allow||{});
+   const length=Number(request.headers.get('content-length')||0);if(length>MAX_PAYLOAD)return respond({ok:false,error:'Petición demasiado grande'},413,allow||{});
+   const raw=await request.text();if(raw.length>MAX_PAYLOAD)return respond({ok:false,error:'Petición demasiado grande'},413,allow||{});
+   let body;try{body=JSON.parse(raw)}catch{return respond({ok:false,error:'JSON incorrecto'},400,allow||{})}
+   const forwarded=await stub.fetch(new Request('https://internal/internal/command',{method:'POST',headers:{'content-type':'application/json','x-ct-internal-role':role},body:JSON.stringify(body)}));
+   return new Response(forwarded.body,{status:forwarded.status,headers:{...JSON_HEADERS,...(allow||{})}});
+  }
+  return respond({ok:false,error:'Endpoint inexistente'},404,allow||{});
+ }
+};
