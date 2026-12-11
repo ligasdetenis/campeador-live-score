@@ -1,4 +1,4 @@
-// CAMPEADOR LIVE SCORE · Fase 4 / v0.6.1
+// CAMPEADOR LIVE SCORE · Fase 4 / v0.7 QR fijo por pista
 // Worker y Durable Object completamente independientes de la liga existente.
 import { DurableObject } from 'cloudflare:workers';
 
@@ -57,7 +57,7 @@ function validateTransition(before,after,kind,role) {
  }
  if(role==='admin')return null;
  if(!equal([before.a,before.b,before.category,before.format,before.fixtureId,before.source],[after.a,after.b,after.category,after.format,after.fixtureId,after.source]))return 'Los datos del encuentro solo los modifica Administración';
- if(!['start','game','undo','tiebreak','finish','retirement','wo'].includes(kind))return 'Acción no permitida';
+ if(!['start','game','superpoint','undo','tiebreak','finish','retirement','wo'].includes(kind))return 'Acción no permitida';
  const prevHist=before.history||[],nextHist=after.history||[];
  if(kind==='undo'){
   const back=prevHist.at(-1);
@@ -78,6 +78,12 @@ function validateTransition(before,after,kind,role) {
   if(old.super||!now||now.super||(!equal(original.slice(0,idx),modified.slice(0,idx))))return 'Set incorrecto';
   if(Math.abs(now.a-old.a)+Math.abs(now.b-old.b)!==1)return 'Solo se permite un juego por pulsación';
   if(modified.length===original.length+1&&(!validSet(now.a,now.b,after.format)||!equal(modified[idx+1],modified[idx+1].super?{a:0,b:0,super:true}:{a:0,b:0,tb:null})))return 'Cambio de set incorrecto';
+ } else if(kind==='superpoint') {
+  if(before.state!=='playing'||after.state!=='playing'||before.startedAt!==after.startedAt||after.format!=='super')return 'Super tie-break no permitido';
+  if(before.sets.length!==3||after.sets.length!==3||!equal(before.sets.slice(0,-1),after.sets.slice(0,-1)))return 'Sets alterados';
+  const old=before.sets[2],now=after.sets[2];
+  if(!old.super||!now.super||Math.abs(old.a-now.a)+Math.abs(old.b-now.b)!==1||Math.max(old.a,old.b)>=10&&Math.abs(old.a-old.b)>=2)return 'Puntos del super tie-break incorrectos';
+  if(!equal([before.finishedAt,before.outcome,before.retiredSide,before.winnerSide],[after.finishedAt,after.outcome,after.retiredSide,after.winnerSide]))return 'Fin de partido alterado';
  } else if(kind==='tiebreak') {
   if(!equal([before.startedAt,before.finishedAt,before.outcome,before.retiredSide,before.winnerSide],[after.startedAt,after.finishedAt,after.outcome,after.retiredSide,after.winnerSide]))return 'Datos de partido alterados';
   if(before.state!=='playing'||after.state!=='playing'||after.sets.length!==before.sets.length)return 'Tie-break no permitido';
@@ -109,6 +115,7 @@ export class CourtScoreRoom extends DurableObject {
   this.sql.exec('CREATE TABLE IF NOT EXISTS guest_sessions (token_hash TEXT PRIMARY KEY, court INTEGER NOT NULL, generation INTEGER NOT NULL, expires INTEGER NOT NULL)');
   for(const n of [1,2])this.sql.exec('INSERT OR IGNORE INTO guest_generation(court,generation) VALUES(?,0)',n);
   this.sql.exec('CREATE TABLE IF NOT EXISTS operations (op_id TEXT PRIMARY KEY, court INTEGER NOT NULL, revision INTEGER NOT NULL, response TEXT NOT NULL)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS friendlies (id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL, category TEXT NOT NULL, format TEXT NOT NULL, created_at TEXT NOT NULL)');
   for(const n of [1,2])this.sql.exec('INSERT OR IGNORE INTO courts(court,rev,payload) VALUES(?,?,?)',n,0,JSON.stringify(fresh(n)));
  }
  read(court){const r=this.sql.exec('SELECT rev,payload FROM courts WHERE court=?',court).toArray()[0];return {revision:r.rev,model:JSON.parse(r.payload)};}
@@ -144,6 +151,64 @@ export class CourtScoreRoom extends DurableObject {
  broadcast(state){const msg=JSON.stringify({type:'state',...state});for(const s of this.ctx.getWebSockets()){try{s.send(msg)}catch(e){}}}
  async fetch(request){const path=new URL(request.url).pathname;
   if(path==='/internal/state')return respond(this.publicState());
+  if(path==='/internal/court/options'&&request.method==='GET'){
+   const friendlies=this.sql.exec('SELECT id,a,b,category,format,created_at AS createdAt FROM friendlies ORDER BY created_at DESC LIMIT 100').toArray();
+   return respond({ok:true,friendlies});
+  }
+  if(path==='/internal/court/start'&&request.method==='POST'){
+   const v=await request.json().catch(()=>({})),court=Number(v.court);
+   if(![1,2].includes(court))return respond({ok:false,error:'Pista incorrecta'},400);
+   const old=this.read(court);
+   if(old.model.state==='playing')return respond({ok:false,error:'Esta pista ya tiene un partido en juego. No se puede sustituir.',code:'OCCUPIED'},409);
+   let a='',b='',category='',format='',source='',fixtureId='';
+   if(v.choice==='saved'){
+    const f=this.sql.exec('SELECT id,a,b,category,format FROM friendlies WHERE id=?',clean(v.id)).toArray()[0];
+    if(!f)return respond({ok:false,error:'Amistoso no encontrado'},404);
+    ({a,b,category,format}=f);source='amistoso';
+   }else if(v.choice==='new'){
+    a=clean(v.a);b=clean(v.b);category='PARTIDO AMISTOSO';format=clean(v.format)||'super';source='amistoso';
+   }else if(v.choice==='liga'){
+    const verified=v.verified;
+    if(!verified||verified.booked!==true||verified.date!==MADRID_DAY())return respond({ok:false,error:'Encuentro no comprobado en las reservas de hoy'},403);
+    a=clean(verified.a);b=clean(verified.b);category=clean(verified.category)||'LIGA';format='super';fixtureId=clean(verified.id);source='liga';
+    if(this.read(court===1?2:1).model.state==='playing'&&this.read(court===1?2:1).model.fixtureId===fixtureId)return respond({ok:false,error:'Ese enfrentamiento ya está en juego en la otra pista'},409);
+   }else return respond({ok:false,error:'Opción incorrecta'},400);
+   if(!a||!b||a.length>110||b.length>110||a.toLocaleLowerCase('es')===b.toLocaleLowerCase('es')||!formats.has(format)||category.length>150||fixtureId.length>120)return respond({ok:false,error:'Jugadores o formato incorrectos'},400);
+   const now=new Date().toISOString(),token=secureCode(),tokenHash=await guestHex(token);
+   const expires=Date.now()+4*60*60*1000;
+   const model={...fresh(court),a,b,category,format,source,fixtureId,state:'playing',startedAt:now,updatedAt:now,lastSaveAt:now,history:[]};
+   const error=validateModel(model,court);if(error)return respond({ok:false,error},400);
+   const rev=old.revision+1;
+   this.ctx.storage.transactionSync(()=>{
+    // La operación de alta, bloqueo y revocación del encuentro anterior es atómica.
+    if(this.read(court).revision!==old.revision||this.read(court).model.state==='playing')throw Error('La pista se ha ocupado');
+    this.sql.exec('UPDATE guest_generation SET generation=generation+1 WHERE court=?',court);
+    this.sql.exec('DELETE FROM guest_invites WHERE court=?',court);
+    this.sql.exec('DELETE FROM guest_sessions WHERE court=?',court);
+    this.sql.exec('UPDATE courts SET rev=?,payload=? WHERE court=? AND rev=?',rev,JSON.stringify(model),court,old.revision);
+    this.sql.exec('INSERT INTO guest_sessions(token_hash,court,generation,expires) VALUES(?,?,?,?)',tokenHash,court,this.generation(court),expires);
+   });
+   this.broadcast({ok:true,courts:{[String(court)]:{revision:rev,model}},serverTime:now});
+   return respond({ok:true,court,token,expiresAt:new Date(expires).toISOString(),revision:rev,model});
+  }
+  if(path==='/internal/friendlies'&&request.method==='GET'){
+   const friendlies=this.sql.exec('SELECT id,a,b,category,format,created_at AS createdAt FROM friendlies ORDER BY created_at DESC LIMIT 300').toArray();
+   return respond({ok:true,friendlies});
+  }
+  if(path==='/internal/friendlies'&&request.method==='POST'){
+   const v=await request.json().catch(()=>({}));
+   const a=clean(v.a),b=clean(v.b),category=clean(v.category)||'PARTIDO AMISTOSO',format=clean(v.format);
+   if(!a||!b||a.length>110||b.length>110||a.toLocaleLowerCase('es')===b.toLocaleLowerCase('es')||category.length>150||!formats.has(format))return respond({ok:false,error:'Datos del amistoso no válidos'},400);
+   const id=secureCode().slice(0,32),createdAt=new Date().toISOString();
+   this.sql.exec('INSERT INTO friendlies(id,a,b,category,format,created_at) VALUES(?,?,?,?,?,?)',id,a,b,category,format,createdAt);
+   return respond({ok:true,friendly:{id,a,b,category,format,createdAt}},201);
+  }
+  if(path==='/internal/friendlies/delete'&&request.method==='POST'){
+   const v=await request.json().catch(()=>({})),id=clean(v.id);
+   if(!/^[a-f0-9]{32}$/.test(id))return respond({ok:false,error:'Identificador incorrecto'},400);
+   const result=this.sql.exec('DELETE FROM friendlies WHERE id=?',id);
+   return respond({ok:true,deleted:result.rowsWritten===1});
+  }
   if(['/internal/guest/invite','/internal/guest/revoke','/internal/guest/claim'].includes(path))return this.guestAction(request,path);
   if(path==='/internal/ws'){
    if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return respond({ok:false,error:'WebSocket requerido'},426);
@@ -159,7 +224,7 @@ export class CourtScoreRoom extends DurableObject {
   if(court!==1&&court!==2)return respond({ok:false,error:'Pista no válida'},400);
   if(role==='guest'&&!await this.guestAuthorized(request.headers.get('x-ct-internal-guest-token'),court))return respond({ok:false,error:'Acceso temporal caducado o revocado'},403);
   if(role!=='admin'&&role!=='guest'&&role!=='court'+court)return respond({ok:false,error:'Sin permisos para esta pista'},403);
-  if(role==='guest'&&!['game','undo','tiebreak','finish','retirement'].includes(payload.kind))return respond({ok:false,error:'Acción no permitida desde el QR'},403);
+  if(role==='guest'&&!['game','superpoint','undo','tiebreak','finish','retirement'].includes(payload.kind))return respond({ok:false,error:'Acción no permitida desde el QR'},403);
   if(role==='guest'&&payload.kind==='undo'&&this.read(court).model.history?.at(-1)?.state!=='playing')return respond({ok:false,error:'Un jugador no puede deshacer el inicio del partido'},403);
   if(!/^[a-zA-Z0-9_-]{10,90}$/.test(String(payload.opId||'')))return respond({ok:false,error:'Identificador de acción no válido'},400);
   const replay=this.sql.exec('SELECT response FROM operations WHERE op_id=?',payload.opId).toArray()[0];if(replay)return respond(JSON.parse(replay.response));
@@ -205,13 +270,41 @@ export default {
   if(origin&&!allow)return respond({ok:false,error:'Origen no autorizado'},403);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:allow||{}});
   const id=env.SCORE_ROOM.idFromName('CT_CAMPEADOR_SCORE_FASE3_TEST'),stub=env.SCORE_ROOM.get(id);
-  if(url.pathname==='/api/health')return respond({ok:true,service:'campeador-live-score-v0.6.1',scope:'independent-test'},200,allow||{});
+  if(url.pathname==='/api/health')return respond({ok:true,service:'campeador-live-score-v0.7',scope:'independent-test'},200,allow||{});
   if(url.pathname==='/api/state'&&request.method==='GET'){
    const result=await stub.fetch('https://internal/internal/state');return new Response(result.body,{status:result.status,headers:{...JSON_HEADERS,...(allow||{})}});
   }
   if(url.pathname==='/api/ws'&&request.headers.get('Upgrade')?.toLowerCase()==='websocket'){
    // WebSocket público y estrictamente de lectura. Sin comandos de escritura por este canal.
    return stub.fetch(new Request('https://internal/internal/ws',{headers:{Upgrade:'websocket'}}));
+  }
+  if(url.pathname==='/api/court/options'&&request.method==='GET'){
+   const court=Number(url.searchParams.get('court'));
+   if(![1,2].includes(court))return respond({ok:false,error:'Pista inválida'},400,allow||{});
+   const data=await (await stub.fetch('https://internal/internal/court/options')).json();
+   let matches=[],leagueAvailable=false;
+   // La API principal NO se consulta sin el binding y el secreto de lectura privados.
+   if(env.LEAGUE_API&&env.SCORE_BRIDGE_TOKEN){try{
+    const date=MADRID_DAY(),res=await env.LEAGUE_API.fetch('https://ct-campeador-api.internal/',{method:'POST',headers:{'content-type':'application/json','x-score-bridge':env.SCORE_BRIDGE_TOKEN},body:JSON.stringify({action:'readScoreToday',date})});
+    if(res.ok){const v=await res.json();if(v.ok!==false&&Array.isArray(v.matches)){leagueAvailable=true;matches=v.matches.filter(x=>x.date===date&&x.booked===true).map(x=>({id:String(x.id).slice(0,120),a:String(x.a).slice(0,110),b:String(x.b).slice(0,110),category:String(x.category||'LIGA').slice(0,150),date,source:'liga'}));}}
+   }catch(e){}}
+   return respond({ok:true,court,today:MADRID_DAY(),leagueAvailable,matches,friendlies:data.friendlies},200,allow||{});
+  }
+  if(url.pathname==='/api/court/start'&&request.method==='POST'){
+   const raw=await request.text();if(raw.length>1500)return respond({ok:false,error:'Datos demasiado largos'},413,allow||{});
+   let body;try{body=JSON.parse(raw)}catch{return respond({ok:false,error:'Datos incorrectos'},400,allow||{})}
+   if(body.choice==='liga'){
+    // El ID se comprueba de nuevo en el servidor justo al seleccionar el partido.
+    if(!env.LEAGUE_API||!env.SCORE_BRIDGE_TOKEN)return respond({ok:false,error:'Consulta de liga no habilitada'},503,allow||{});
+    try{const date=MADRID_DAY(),r=await env.LEAGUE_API.fetch('https://ct-campeador-api.internal/',{method:'POST',headers:{'content-type':'application/json','x-score-bridge':env.SCORE_BRIDGE_TOKEN},body:JSON.stringify({action:'readScoreToday',date})});
+     const data=await r.json();if(!r.ok||data.ok===false)return respond({ok:false,error:'No se han podido verificar las reservas'},503,allow||{});
+     const f=(Array.isArray(data.matches)?data.matches:[]).find(x=>x.id===body.id&&x.date===date&&x.booked===true);
+     if(!f)return respond({ok:false,error:'Este partido ya no figura entre los reservados de hoy'},403,allow||{});
+     body.verified={id:String(f.id),a:String(f.a),b:String(f.b),category:String(f.category||'LIGA'),date,booked:true};
+    }catch(e){return respond({ok:false,error:'No se pueden verificar las reservas'},503,allow||{})}
+   }
+   const result=await stub.fetch('https://internal/internal/court/start',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+   return new Response(result.body,{status:result.status,headers:{...JSON_HEADERS,...(allow||{})}});
   }
   if(url.pathname==='/api/fixtures/today'&&request.method==='GET'){
    if(await roleOf(request,env)!=='admin')return respond({ok:false,error:'Solo administración puede consultar las reservas de liga'},403,allow||{});
@@ -224,6 +317,15 @@ export default {
     const matches=(Array.isArray(data.matches)?data.matches:[]).filter(x=>x.date===date&&x.booked===true).map(x=>({id:String(x.id).slice(0,120),a:String(x.a).slice(0,110),b:String(x.b).slice(0,110),category:String(x.category||'LIGA').slice(0,150),date,time:String(x.time||''),court:String(x.court||''),booked:true,source:'liga'}));
     return respond({ok:true,date,matches,source:'ct-campeador-api'},200,allow||{});
    }catch(e){return respond({ok:false,error:'No se ha podido consultar la API interna de la liga'},503,allow||{})}
+  }
+  if(['/api/friendlies','/api/friendlies/delete'].includes(url.pathname)&&['GET','POST'].includes(request.method)){
+   if(await roleOf(request,env)!=='admin')return respond({ok:false,error:'Solo administración puede gestionar amistosos'},403,allow||{});
+   if(request.method==='GET'&&url.pathname!=='/api/friendlies')return respond({ok:false,error:'Método no permitido'},405,allow||{});
+   const raw=request.method==='POST'?await request.text():'';
+   if(raw.length>2048)return respond({ok:false,error:'Datos demasiado largos'},413,allow||{});
+   const path=url.pathname==='/api/friendlies/delete'?'/internal/friendlies/delete':'/internal/friendlies';
+   const result=await stub.fetch('https://internal'+path,{method:request.method,...(raw?{headers:{'content-type':'application/json'},body:raw}:{})});
+   return new Response(result.body,{status:result.status,headers:{...JSON_HEADERS,...(allow||{})}});
   }
   if(url.pathname==='/api/guest/claim'&&request.method==='POST'){
    const body=await request.json().catch(()=>({}));const result=await stub.fetch('https://internal/internal/guest/claim',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});return new Response(result.body,{status:result.status,headers:{...JSON_HEADERS,...(allow||{})}});
