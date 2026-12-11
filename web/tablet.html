@@ -131,8 +131,8 @@ function canAdd(side){if(m.state!=='playing'||isMatchComplete())return false;con
 function statusText(){if(liveMode)return remoteStatus;if(m.state==='finished')return 'Finalizado · guardado automáticamente (demo local)';if(m.state==='ready')return 'Preparado · demo guardada en este navegador';return navigator.onLine?'Guardado automáticamente · TV local sincronizable':'Sin red · cambios guardados en este navegador'}
 function render(){
  document.title=`CAMPEADOR LIVE SCORE · Pista ${court}`;
- $('courtName').textContent=`PISTA ${court}`;$('meta').textContent=`${m.category} · PARTIDO DE DEMOSTRACIÓN`;$('matchTitle').textContent=m.a+' vs '+m.b;$('formatName').textContent=formats[m.format].label;
- $('matchSub').textContent=m.state==='ready'?'Confirma las identidades de la demo e inicia el partido.':m.state==='finished'?'Partido finalizado. Deshacer puede recuperar el estado anterior.':'Cada pulsación válida se guarda automáticamente en este navegador.';
+ $('courtName').textContent=`PISTA ${court}`;$('meta').textContent=`${m.category} · ${m.source==='amistoso'?'AMISTOSO':m.source==='liga'?'ENCUENTRO DE LIGA':m.source==='manual'?'PARTIDO MANUAL':'ENTORNO TEST'}`;$('matchTitle').textContent=m.a+' vs '+m.b;$('formatName').textContent=formats[m.format].label;
+ $('matchSub').textContent=m.state==='ready'?'Comprueba los jugadores y la pista antes de iniciar el partido.':m.state==='finished'?'Partido finalizado. Deshacer puede recuperar el estado anterior.':'Cada pulsación válida se guarda automáticamente en este navegador.';
  $('startBanner').classList.toggle('hidden',m.state!=='ready');$('statusText').textContent=statusText();$('status').className='statuspill '+(liveMode?(remoteStatusClass==='saved'?'saved':remoteStatusClass==='pending'?'dirty':'offline'):(!navigator.onLine?'offline':'saved'));
  const active=current(),index=m.sets.length;
  $('stage').textContent=m.state==='finished'?(m.outcome==='retirement'?'FINALIZADO · RET':m.outcome==='wo'?'FINALIZADO · WO':'PARTIDO FINALIZADO'):m.state==='ready'?'SET 1 · PREPARADO':active.super?'SUPER TIE-BREAK · PENDIENTE':'SET '+index+' · EN JUEGO';
@@ -205,7 +205,7 @@ async function retire(){
 async function reset(){if(liveMode){toast('Para reiniciar un marcador en directo utiliza el panel de administración.');return}const ok=await modal('Reiniciar demostración','Se borrará el marcador local de esta pista y formato. No afecta al club ni a la liga.',{ok:'Borrar demo',danger:true});if(!ok)return;const older=clone(m);m=fresh();if(!persist()){m=older;toast('No se pudo reiniciar.');return}render()}
 $('players').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;change(b.dataset.side,b.dataset.action==='plus'?1:-1)});
 $('undoButton').onclick=undo;$('startButton').onclick=start;$('finishButton').onclick=finish;$('retireButton').onclick=retire;$('resetButton').onclick=reset;
-if(liveMode){$('resetButton').hidden=true;document.querySelector('.demo').textContent='CLOUDFLARE · PISTA '+court;document.querySelector('.privacy').textContent='FASE 3 V0.5 · Sistema independiente de pruebas. Los cambios se guardan en Cloudflare y se transmiten a la TV en directo. NO se envían resultados a la liga oficial.';}
+if(liveMode){$('resetButton').hidden=true;document.querySelector('.demo').textContent='CLOUDFLARE · PISTA '+court;document.querySelector('.privacy').textContent='FASE 4 V0.6 · Sistema independiente de pruebas. Los cambios se guardan en Cloudflare y se transmiten a la TV en directo. NO se envían resultados a la liga oficial.';}
 window.addEventListener('storage',e=>{if(e.key!==KEY)return;m=restore();render()});
 window.addEventListener('online',render);window.addEventListener('offline',render);
 // Solo visualización demo entre pestañas del mismo origen; no conecta dispositivos físicos.

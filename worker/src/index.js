@@ -25,6 +25,8 @@ function validateModel(m,court) {
  if(!formats.has(m.format)||!['ready','playing','finished'].includes(m.state))return 'Formato o estado incorrecto';
  if(typeof m.a!=='string'||typeof m.b!=='string'||m.a.length>110||m.b.length>110||!m.a.trim()||!m.b.trim())return 'Jugadores no válidos';
  if(typeof m.category!=='string'||m.category.length>150)return 'Categoría incorrecta';
+ if(m.fixtureId!==undefined&&(typeof m.fixtureId!=='string'||m.fixtureId.length>120))return 'ID de partido incorrecto';
+ if(m.source!==undefined&&!['liga','amistoso','manual','demo'].includes(m.source))return 'Origen incorrecto';
  if(!Array.isArray(m.sets)||!m.sets.length||m.sets.length>3)return 'Número de sets incorrecto';
  if(!Array.isArray(m.history)||m.history.length>60)return 'Historial incorrecto';
  for(const x of m.sets){if(!x||!Number.isInteger(x.a)||!Number.isInteger(x.b)||x.a<0||x.b<0||x.a>99||x.b>99)return 'Tanteo no válido';
@@ -43,8 +45,15 @@ function validateModel(m,court) {
 const withoutHistory = x => {if(!x)return x;const {history,updatedAt,lastSaveAt,...rest}=x;return rest;};
 const equal = (a,b) => JSON.stringify(a)===JSON.stringify(b);
 function validateTransition(before,after,kind,role) {
+ if(kind==='assign'){
+  if(role!=='admin')return 'Solo administración puede asignar partidos';
+  if(before.state==='playing')return 'No se puede sustituir un encuentro en juego';
+  if(after.state!=='ready'||after.startedAt!==null||after.finishedAt!==null||after.history.length!==0||after.sets.length!==1||!equal(after.sets[0],{a:0,b:0,tb:null})||after.outcome!=='normal'||after.retiredSide!==null||after.winnerSide!==null)return 'La asignación debe reiniciar el marcador';
+  if(before.state==='ready'&&!equal(before.sets,[{a:0,b:0,tb:null}]))return 'Marcador preparado con juegos: pide una revisión antes de sustituirlo';
+  return null;
+ }
  if(role==='admin')return null;
- if(!equal([before.a,before.b,before.category,before.format],[after.a,after.b,after.category,after.format]))return 'Los datos del encuentro solo los modifica Administración';
+ if(!equal([before.a,before.b,before.category,before.format,before.fixtureId,before.source],[after.a,after.b,after.category,after.format,after.fixtureId,after.source]))return 'Los datos del encuentro solo los modifica Administración';
  if(!['start','game','undo','tiebreak','finish','retirement','wo'].includes(kind))return 'Acción no permitida';
  const prevHist=before.history||[],nextHist=after.history||[];
  if(kind==='undo'){
@@ -154,7 +163,7 @@ export default {
   if(origin&&!allow)return respond({ok:false,error:'Origen no autorizado'},403);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:allow||{}});
   const id=env.SCORE_ROOM.idFromName('CT_CAMPEADOR_SCORE_FASE3_TEST'),stub=env.SCORE_ROOM.get(id);
-  if(url.pathname==='/api/health')return respond({ok:true,service:'campeador-live-score-v0.5',scope:'independent-test'},200,allow||{});
+  if(url.pathname==='/api/health')return respond({ok:true,service:'campeador-live-score-v0.6',scope:'independent-test'},200,allow||{});
   if(url.pathname==='/api/state'&&request.method==='GET'){
    const result=await stub.fetch('https://internal/internal/state');return new Response(result.body,{status:result.status,headers:{...JSON_HEADERS,...(allow||{})}});
   }
