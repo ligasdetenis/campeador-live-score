@@ -1,4 +1,4 @@
-// CAMPEADOR LIVE SCORE · v0.7.1 cierre de partido y amistosos archivados
+// CAMPEADOR LIVE SCORE · v0.7.5 liberar partido preparado o en juego
 // Worker y Durable Object completamente independientes de la liga existente.
 import { DurableObject } from 'cloudflare:workers';
 
@@ -201,14 +201,14 @@ export class CourtScoreRoom extends DurableObject {
    if(![1,2].includes(court)||!Number.isSafeInteger(expected)||expected<0)return respond({ok:false,error:'Pista o revisión incorrecta'},400);
    const before=this.read(court);
    if(before.revision!==expected)return respond({ok:false,error:'El marcador cambió. Actualiza las pistas e inténtalo de nuevo.',code:'CONFLICT'},409);
-   if(before.model.state!=='playing')return respond({ok:false,error:'Esta pista no tiene un partido en juego'},409);
+   if(!['ready','playing'].includes(before.model.state)||before.model.a==='PISTA DISPONIBLE')return respond({ok:false,error:'Esta pista ya está libre o no tiene un encuentro asignado'},409);
    const now=new Date().toISOString(),revision=before.revision+1;
    const next={...fresh(court),a:'PISTA DISPONIBLE',b:'SIN PARTIDO',category:'ESPERANDO ENCUENTRO',updatedAt:now,lastSaveAt:now};
    this.ctx.storage.transactionSync(()=>{
     const latest=this.read(court);
-    if(latest.revision!==expected||latest.model.state!=='playing')throw Error('El marcador se modificó durante la operación');
+    if(latest.revision!==expected||!['ready','playing'].includes(latest.model.state)||latest.model.a==='PISTA DISPONIBLE')throw Error('El marcador se modificó durante la operación');
     this.sql.exec('INSERT INTO cancelled_matches(court,revision,cancelled_at,payload) VALUES(?,?,?,?)',court,expected,now,JSON.stringify(before.model));
-    if(before.model.friendlyId)this.sql.exec('INSERT OR IGNORE INTO completed_friendlies(friendly_id,finished_at) VALUES(?,?)',before.model.friendlyId,now);
+    if(before.model.state==='playing'&&before.model.friendlyId)this.sql.exec('INSERT OR IGNORE INTO completed_friendlies(friendly_id,finished_at) VALUES(?,?)',before.model.friendlyId,now);
     this.sql.exec('UPDATE guest_generation SET generation=generation+1 WHERE court=?',court);
     this.sql.exec('DELETE FROM guest_invites WHERE court=?',court);
     this.sql.exec('DELETE FROM guest_sessions WHERE court=?',court);
@@ -300,7 +300,7 @@ export default {
   if(origin&&!allow)return respond({ok:false,error:'Origen no autorizado'},403);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:allow||{}});
   const id=env.SCORE_ROOM.idFromName('CT_CAMPEADOR_SCORE_FASE3_TEST'),stub=env.SCORE_ROOM.get(id);
-  if(url.pathname==='/api/health')return respond({ok:true,service:'campeador-live-score-v0.7.3',scope:'independent-test'},200,allow||{});
+  if(url.pathname==='/api/health')return respond({ok:true,service:'campeador-live-score-v0.7.5',scope:'independent-test'},200,allow||{});
   if(url.pathname==='/api/state'&&request.method==='GET'){
    const result=await stub.fetch('https://internal/internal/state');return new Response(result.body,{status:result.status,headers:{...JSON_HEADERS,...(allow||{})}});
   }

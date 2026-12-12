@@ -66,7 +66,7 @@ function courts(){
   return `<section class="court-summary state-${safeState}" aria-label="Pista ${n}: ${esc(status)}">
     <div class="court-summary-top"><div class="court-heading"><span class="court-glyph" aria-hidden="true">▤</span><h3>PISTA ${n}</h3></div><span class="court-status"><i aria-hidden="true"></i>${esc(status)}</span></div>
     <div class="court-summary-content">${names}<div class="court-tags"><span>🎾 ${esc(category)}</span><span>${esc(fmt)}</span><span>Rev. ${esc(x?.revision??'—')}</span></div></div>
-    <div class="court-summary-actions"><button type="button" class="court-select" data-select-court="${n}">▶ Elegir esta pista</button>${state==='playing'?`<button type="button" class="court-cancel" data-cancel-court="${n}">✕ Cancelar y liberar pista</button>`:''}</div>
+    <div class="court-summary-actions"><button type="button" class="court-select" data-select-court="${n}">▶ Elegir esta pista</button>${(state==='playing'||state==='ready'&&a!=='PISTA DISPONIBLE')?`<button type="button" class="court-cancel" data-cancel-court="${n}">${state==='ready'?'✕ Quitar partido preparado':'✕ Cancelar y liberar pista'}</button>`:''}</div>
     </section>`;
  }).join('');
 }
@@ -79,17 +79,18 @@ $('courts').addEventListener('click',async e=>{
  if(!token||token.length<28){report('Conecta con ADMIN_TOKEN para liberar una pista.');document.querySelector('#connectionBox').open=true;return;}
  try{
   await fetchCourts();const active=snapshot.courts[n];
-  if(active.model.state!=='playing'){report('La Pista '+n+' ya no tiene un partido en juego.');return;}
+  if(!['playing','ready'].includes(active.model.state)||active.model.a==='PISTA DISPONIBLE'){report('La Pista '+n+' ya está libre.');return;}
   const name=active.model.a+' vs '+active.model.b;
-  if(!confirm('¿CANCELAR ESTE PARTIDO DE PRUEBA?\n\nPISTA '+n+'\n'+name+'\n\nEl marcador desaparecerá de la TV, se liberará la pista y se revocarán los móviles asociados.\nEl resultado no se enviará a la liga.'))return;
+  const prepared=active.model.state==='ready';
+  if(!confirm((prepared?'¿QUITAR ESTE PARTIDO PREPARADO?':'¿CANCELAR ESTE PARTIDO EN JUEGO?')+'\n\nPISTA '+n+'\n'+name+'\n\nLa pista quedará libre y la televisión se actualizará. El encuentro se conservará en el historial de cancelaciones.\n'+(prepared?'Si pertenece a la lista de amistosos, seguirá disponible para jugarlo después.':'Se revocarán los accesos del móvil y el amistoso iniciado dejará de estar disponible.')+'\nNo se enviará ningún resultado a la liga.'))return;
   btn.disabled=true;
   await call('/api/admin/cancel',{method:'POST',headers:{'content-type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({court:n,expectedRevision:active.revision,confirm:true})});
   await fetchCourts();await fetchFriendlies();
-  report('✓ Partido cancelado. Pista '+n+' disponible y accesos anteriores revocados.');
+  report('✓ Partido retirado. Pista '+n+' disponible; marcador actualizado en TV.');
  }catch(err){report('No se pudo liberar Pista '+n+': '+err.message);await fetchCourts().catch(()=>{});}finally{btn.disabled=false;}
 });
 
-async function checkVersion(){const h=await call('/api/health');if(!['v0.7.3'].some(v=>String(h.service||'').includes(v)))throw Error('El Worker sigue en '+String(h.service||'versión desconocida')+'. Ejecuta el despliegue del Worker V0.7.3 para poder gestionar encuentros.');return h;}
+async function checkVersion(){const h=await call('/api/health');if(!['v0.7.5'].some(v=>String(h.service||'').includes(v)))throw Error('El Worker sigue en '+String(h.service||'versión desconocida')+'. Ejecuta el despliegue del Worker V0.7.5 para poder gestionar encuentros.');return h;}
 $('connect').onclick=async()=>{token=$('token').value.trim();if(token.length<28){report('Credencial ADMIN_TOKEN obligatoria de 28 caracteres o más');return}try{await checkVersion();await fetchCourts();await fetchFriendlies();await fetchToday();document.body.classList.add('is-connected');document.querySelector('#connectionBox').open=false;$('connectionState').textContent='● Conectado';$('connectionState').className='connection-good';}catch(e){report('Error: '+e.message);assignReport('No conectado: '+e.message)}};
 $('clear').onclick=()=>{token='';$('token').value='';report('Credencial descartada de la memoria de esta página')};
 async function fetchToday(){try{if(!token||token.length<28)throw Error('Conecta primero con ADMIN_TOKEN');const data=await call('/api/fixtures/today',{headers:{'Authorization':'Bearer '+token}});catalog=data.matches||[];refresh();$('count').textContent=`${catalog.length} enfrentamientos oficiales con reserva para ${data.date}.`;$('todayState').textContent=`✓ Consulta automática realizada: ${catalog.length} partidos con reserva en el día de hoy. Las pistas y horas son informativas.`;}catch(e){$('todayState').textContent='Consulta automática aún no disponible: '+e.message+' · Puedes usar un JSON manual mientras se habilita el acceso privado.';}}
