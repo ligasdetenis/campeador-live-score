@@ -31,10 +31,10 @@ main{max-width:1380px}
 .empty-caption{font-size:18px;color:#acb2c2}
 @media (max-width:900px){.courts{grid-template-columns:1fr}#courts .court-summary{min-height:240px}}
 @media (max-width:500px){.court-summary-top{padding:14px 15px;min-height:66px}.court-summary-content{padding:19px 16px 8px}.court-summary-actions{padding:13px 15px 18px}.court-summary-actions button{flex-basis:100%}.court-heading h3{font-size:23px}.court-status{font-size:11px;padding:7px 10px}.court-tags{margin-top:13px}.court-versus{font-size:22px}}
-</style></head><body><main>
+.remember-access{display:flex;align-items:flex-start;gap:12px;margin:14px 0;padding:14px 16px;border:1px solid #484550;border-radius:12px;background:#ffffff09;cursor:pointer}.remember-access input{width:24px;height:24px;min-width:24px;margin-top:3px;accent-color:#ffd23d}.remember-access span{display:flex;flex-direction:column;gap:3px}.remember-access b{font-size:15px}.remember-access small{color:#c3c4cf;line-height:1.45;font-size:12px}</style></head><body><main>
 <header class="header"><img src="assets/escudo-campeador.png" alt="Escudo Campeador"><div><div class="eyebrow">Club Campeador · TEST</div><h1>LIVE <em>SCORE</em></h1></div><div class="right"><span id="connectionState">● Sin conectar</span><button class="secondary tiny" id="showConnection" type="button">⚙ Conexión</button></div></header>
 <div class="hero"><h2>Control de partidos</h2><p class="muted">Gestiona las dos pistas y elige qué encuentro se disputa. No modifica reservas ni resultados oficiales.</p></div>
-<details class="config" id="connectionBox" open><summary>Conectar con Cloudflare · Solo administración</summary><div class="inner"><div class="grid"><div><label for="api">URL del Worker LIVE SCORE</label><input id="api" type="url" autocomplete="url" placeholder="https://ct-campeador-score-test...workers.dev"></div><div><label for="token">Contraseña de administración (ADMIN_TOKEN)</label><input id="token" type="password" autocomplete="off" placeholder="Credencial privada del administrador"></div></div><div class="actions"><button id="connect" type="button">Conectar y actualizar pistas</button><button class="secondary" id="clear" type="button">Olvidar contraseña</button></div><p class="muted small">La contraseña se mantiene solo mientras esta pestaña permanezca abierta.</p><div id="status" class="status item" role="status" aria-live="polite">Introduce la URL del Worker y tu clave ADMIN_TOKEN para consultar las pistas.</div></div></details>
+<details class="config" id="connectionBox" open><summary>Conectar con Cloudflare · Solo administración</summary><div class="inner"><div class="grid"><div><label for="api">URL del Worker LIVE SCORE</label><input id="api" type="url" autocomplete="url" placeholder="https://ct-campeador-score-test...workers.dev"></div><div><label for="token">Contraseña de administración (ADMIN_TOKEN)</label><input id="token" type="password" autocomplete="off" placeholder="Credencial privada del administrador"></div></div><div class="actions"><button id="connect" type="button">Conectar y actualizar pistas</button><button class="secondary" id="clear" type="button">Olvidar contraseña</button></div><label class="remember-access" for="rememberAdmin"><input id="rememberAdmin" type="checkbox"><span><b>Recordar acceso en este dispositivo</b><small>Solo en tu ordenador o móvil personal. En equipos compartidos, déjalo desmarcado. Se conservará localmente hasta pulsar «Olvidar contraseña».</small></span></label><div id="status" class="status item" role="status" aria-live="polite">Introduce la URL del Worker y tu clave ADMIN_TOKEN para consultar las pistas.</div></div></details>
 <div class="headingbar"><div><div class="eyebrow">Estado actual</div><h2 style="font-size:21px;margin:0">Las dos pistas</h2></div><button id="refreshCourts" class="secondary tiny" type="button">↻ Actualizar</button></div>
 <div class="courts" id="courts"><div class="emptyCourt">Pista 1 · Conecta para ver el encuentro.</div><div class="emptyCourt">Pista 2 · Conecta para ver el encuentro.</div></div>
 <div class="quick"><button id="goNew" type="button">＋ Nuevo partido</button><button id="goSaved" class="secondary" type="button">☷ Amistosos guardados</button><button class="secondary" type="button" onclick="window.open('qr-fijos.html','_blank','noopener')">▦ Carteles QR fijos</button></div>
@@ -46,7 +46,11 @@ main{max-width:1380px}
 <footer class="muted foot">CAMPEADOR LIVE SCORE · Panel de control simplificado · TEST</footer>
 <script src="match-catalog.js"></script><script src="qr-local.js"></script><script>
 
-(()=>{'use strict';const $=id=>document.getElementById(id);const apiKey='ct-score-v0.5-api';let catalog=[],snapshot=null,token='',friendlies=[];$('api').value=localStorage.getItem(apiKey)||'';
+(()=>{'use strict';const $=id=>document.getElementById(id);const apiKey='ct-score-v0.5-api',rememberKey='ct-score-v0.7.6-admin-remember';let catalog=[],snapshot=null,token='',friendlies=[];$('api').value=localStorage.getItem(apiKey)||'';
+// La clave solo se conserva de forma persistente tras consentimiento expreso.
+try{const saved=JSON.parse(localStorage.getItem(rememberKey)||'null');if(saved?.token&&saved?.api&&saved.token.length>=28){$('api').value=saved.api;$('token').value=saved.token;$('rememberAdmin').checked=true;}}catch(e){localStorage.removeItem(rememberKey)}
+function forgetAdmin(){localStorage.removeItem(rememberKey);sessionStorage.removeItem(rememberKey)}
+function saveRemembered(){if($('rememberAdmin').checked){localStorage.setItem(rememberKey,JSON.stringify({api:url(),token}));}else{forgetAdmin()}}
 function report(s){$('status').textContent=s}
 function assignReport(s,ok=false){const el=$('assignStatus');el.textContent=s;el.style.borderColor=ok?'#398857':'#be4552';el.style.background=ok?'#163324':'#371b25';el.scrollIntoView({behavior:'smooth',block:'nearest'});}function esc(s){return String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))}
 function url(){const s=$('api').value.trim().replace(/\/+$/,'');const u=new URL(s);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('URL HTTPS del Worker incorrecta');return s}
@@ -91,8 +95,23 @@ $('courts').addEventListener('click',async e=>{
 });
 
 async function checkVersion(){const h=await call('/api/health');if(!['v0.7.5'].some(v=>String(h.service||'').includes(v)))throw Error('El Worker sigue en '+String(h.service||'versión desconocida')+'. Ejecuta el despliegue del Worker V0.7.5 para poder gestionar encuentros.');return h;}
-$('connect').onclick=async()=>{token=$('token').value.trim();if(token.length<28){report('Credencial ADMIN_TOKEN obligatoria de 28 caracteres o más');return}try{await checkVersion();await fetchCourts();await fetchFriendlies();await fetchToday();document.body.classList.add('is-connected');document.querySelector('#connectionBox').open=false;$('connectionState').textContent='● Conectado';$('connectionState').className='connection-good';}catch(e){report('Error: '+e.message);assignReport('No conectado: '+e.message)}};
-$('clear').onclick=()=>{token='';$('token').value='';report('Credencial descartada de la memoria de esta página')};
+let connecting=false;
+async function connectAdmin(){if(connecting)return;connecting=true;const btn=$('connect');btn.disabled=true;token=$('token').value.trim();try{
+ if(token.length<28)throw Error('Credencial ADMIN_TOKEN obligatoria de 28 caracteres o más');
+ await checkVersion();await fetchCourts();await fetchFriendlies();await fetchToday();
+ // Guarda la clave solo después de conectar correctamente y si se ha marcado recordar.
+ saveRemembered();
+ document.body.classList.add('is-connected');document.querySelector('#connectionBox').open=false;
+ $('connectionState').textContent='● Conectado';$('connectionState').className='connection-good';
+}catch(e){report('Error: '+e.message);assignReport('No conectado: '+e.message);document.body.classList.remove('is-connected');$('connectionState').textContent='● Sin conectar';$('connectionState').className='';
+ // Si una sesión guardada ya no sirve, retirarla del dispositivo sin intervenir en Cloudflare.
+ if($('rememberAdmin').checked){forgetAdmin();$('rememberAdmin').checked=false;}
+}finally{connecting=false;btn.disabled=false;}}
+$('connect').onclick=connectAdmin;
+$('clear').onclick=()=>{forgetAdmin();token='';$('token').value='';$('rememberAdmin').checked=false;document.body.classList.remove('is-connected');$('connectionState').textContent='● Sin conectar';$('connectionState').className='';document.querySelector('#connectionBox').open=true;report('Credencial olvidada en este navegador. No se ha modificado Cloudflare.')};
+$('rememberAdmin').addEventListener('change',()=>{if(!$('rememberAdmin').checked)forgetAdmin()});
+// Reconexión al abrir el panel solamente si el administrador autorizó guardar esta clave.
+if($('rememberAdmin').checked)connectAdmin();
 async function fetchToday(){try{if(!token||token.length<28)throw Error('Conecta primero con ADMIN_TOKEN');const data=await call('/api/fixtures/today',{headers:{'Authorization':'Bearer '+token}});catalog=data.matches||[];refresh();$('count').textContent=`${catalog.length} enfrentamientos oficiales con reserva para ${data.date}.`;$('todayState').textContent=`✓ Consulta automática realizada: ${catalog.length} partidos con reserva en el día de hoy. Las pistas y horas son informativas.`;}catch(e){$('todayState').textContent='Consulta automática aún no disponible: '+e.message+' · Puedes usar un JSON manual mientras se habilita el acceso privado.';}}
 $('today').onclick=fetchToday;
 $('file').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>15_000_000)throw Error('El archivo supera 15 MB');catalog=CampeadorCatalog.parse(JSON.parse(await file.text()));refresh();$('count').textContent=`${catalog.length} enfrentamientos importados (solo lectura).`;report('Catálogo cargado localmente; no se ha enviado ninguna reserva al servidor.')}catch(err){catalog=[];refresh();report('Error al importar: '+err.message)}};
