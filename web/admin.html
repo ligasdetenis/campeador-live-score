@@ -2,6 +2,35 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101117"><title>CAMPEADOR LIVE SCORE · Administración</title><link rel="manifest" href="manifest.webmanifest"><style>
 :root{color-scheme:dark;--bg:#0d0e13;--panel:#1a1c24;--line:#393d48;--sub:#bfc2ce;--accent:#ffd23d;--red:#a61c40;--green:#73e0a1}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 80% -20%,#2b1721 0%,transparent 40%),var(--bg);color:#fff;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:1120px;margin:auto;padding:20px 20px 90px}.header{display:flex;align-items:center;gap:14px;padding:8px 0 25px}.header img{width:62px;height:62px;object-fit:contain}.header h1{font-size:clamp(20px,4vw,32px);line-height:1.15;margin:0;font-weight:900;letter-spacing:-.7px}.header h1 em{font-style:normal;color:var(--accent)}.eyebrow{font-size:12px;font-weight:800;letter-spacing:1.6px;color:var(--sub);text-transform:uppercase}.header .right{margin-left:auto;display:flex;align-items:center;gap:10px}.connection-good{font-size:12px;background:#1a3827;color:#9cf4bd;border:1px solid #3c865d;border-radius:20px;padding:7px 10px;font-weight:800}#connectionState{color:#ffd799;font-size:12px}.hero{padding:18px 0 12px}.hero h2{font-size:clamp(26px,4vw,37px);letter-spacing:-1px;margin:0 0 3px}.muted{color:var(--sub);font-size:14px}.small{font-size:12px}.card,.box,details.config{background:var(--panel);border:1px solid var(--line);border-radius:18px}.box{padding:24px}.card{padding:20px}.courts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:12px}.court-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.pill{padding:4px 10px;border-radius:50px;background:#323640;color:#e3e5ee;font-size:12px;font-weight:800}.court-title{color:var(--accent);font-weight:900;letter-spacing:1.4px}.courts .card strong{display:block;font-size:clamp(18px,2.4vw,23px);line-height:1.3;margin:10px 0 4px;overflow-wrap:anywhere}.courts .card small{color:#aeb3c0}.headingbar{display:flex;align-items:center;justify-content:space-between;gap:10px}.quick{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0 18px}.quick button{flex:1;min-width:180px}.tabs{display:flex;gap:5px;flex-wrap:wrap;padding:6px;border:1px solid var(--line);background:#181920;border-radius:15px;margin:24px 0 15px}.tabs button{flex:1;min-width:150px;min-height:48px;color:#cdd0d9;background:transparent;border:0;border-radius:10px;font-weight:800;font-size:14px}.tabs button.active{background:#ffcf37;color:#15151b}.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:3px}[data-panel][hidden]{display:none!important}.box h2{font-size:25px;line-height:1.2;margin:0 0 7px;letter-spacing:-.5px}.box h3{margin:22px 0 6px;font-size:17px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}label{font-weight:700;display:block;margin:12px 0 6px;color:#e5e6ee}input,select{width:100%;min-height:52px;padding:12px 13px;border:1.5px solid #aeb2c0;border-radius:11px;background:#fff;color:#16171c;font:inherit;max-width:100%}input[type=file]{font-size:13px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{border:0;border-radius:11px;min-height:50px;padding:11px 17px;font:800 15px system-ui;cursor:pointer;background:var(--accent);color:#18191c}button.secondary{background:#363943;color:#fff;border:1px solid #5b606b}button.danger{background:#9b2141;color:#fff}button.tiny{min-height:39px;font-size:12px;padding:7px 11px}button:disabled{opacity:.55;cursor:not-allowed}.actions button{flex-grow:1}.status{border:1px solid #4f6254;background:#14291c;padding:13px;border-radius:11px;overflow-wrap:anywhere;white-space:pre-wrap}.item{margin-top:13px}.notice{background:#322c1c;border:1px solid #6f5c2b;color:#ffe5a0;border-radius:12px;padding:13px;font-size:14px;margin-top:14px}.soft{padding:12px 14px;background:#11141b;border:1px solid #343947;border-radius:11px}.soft p{margin:0}.step{font-size:12px;font-weight:800;letter-spacing:1px;color:var(--accent);text-transform:uppercase;margin-bottom:8px}.setting{padding:15px 0;border-top:1px solid var(--line)}.setting:first-child{border-top:0}details.config{margin:0 0 17px;overflow:hidden}details.config summary{padding:15px 20px;cursor:pointer;list-style-position:inside;font-weight:800;color:#e3e5eb}details.config[open] summary{border-bottom:1px solid var(--line)}details.config .inner{padding:14px 20px 20px}a{color:var(--accent)}.foot{padding-top:25px}#courts .card{min-height:146px}.emptyCourt{min-height:146px;border:1px dashed #555d68;border-radius:16px;background:#161820;padding:18px;color:var(--sub)}.icon{opacity:.85}@media(max-width:700px){main{padding:14px 12px 70px}.header img{width:49px;height:49px}.header .right{flex-direction:column;align-items:flex-end}.box{padding:18px}.courts,.grid{grid-template-columns:1fr}.tabs button{min-width:calc(50% - 5px)}.header{gap:9px}.quick button{min-width:140px}.hero h2{font-size:27px}}
+
+/* LIVE SCORE V0.7.4 — tarjetas administrativas premium, sin alterar las llamadas API */
+main{max-width:1380px}
+.courts{gap:20px;align-items:stretch}
+#courts .court-summary{min-width:0;min-height:290px;display:flex;flex-direction:column;overflow:hidden;border-radius:20px;background:linear-gradient(155deg,#202027 0%,#121217 76%);border:1px solid #6f4047;box-shadow:0 12px 30px #0005}
+.court-summary-top{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:81px;padding:17px 22px;background:linear-gradient(105deg,#300a17 0%,#650c20 55%,#130f19 100%);border-bottom:2px solid #e8b94f}
+.court-heading{display:flex;align-items:center;gap:15px;min-width:0}
+.court-heading h3{margin:0;font-size:clamp(22px,2.4vw,31px);line-height:1;font-weight:950;letter-spacing:-.03em}
+.court-glyph{display:grid;place-items:center;width:39px;height:39px;border:1px solid #fbd67570;border-radius:10px;color:#ffdc76;font-size:30px;flex-shrink:0}
+.court-status{white-space:nowrap;display:inline-flex;align-items:center;gap:9px;padding:8px 13px;border-radius:50px;border:1px solid #5b7f55;background:#12341e;color:#b8f5c5;font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+.court-status i{width:10px;height:10px;border-radius:50%;background:#41e881;box-shadow:0 0 12px #3cef7d77}
+.state-playing .court-status{background:#470e20;border-color:#c32752;color:#ffd2df}
+.state-playing .court-status i{background:#ff4670;box-shadow:0 0 12px #ff467077}
+.state-finished .court-status{background:#292c35;border-color:#6e7481;color:#e1e4eb}
+.state-finished .court-status i{background:#c9ced7;box-shadow:none}
+.court-summary-content{flex:1;padding:22px 24px 12px;min-width:0}
+.court-versus{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;font-size:clamp(20px,2.25vw,30px);line-height:1.28;font-weight:850;letter-spacing:-.035em;overflow-wrap:break-word}
+.court-versus b{font-size:13px;color:#e6c45f;font-weight:900;letter-spacing:.07em}
+.court-tags{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:19px}
+.court-tags span{font-size:12px;font-weight:750;color:#cdd0d9;background:#ffffff0b;border:1px solid #ffffff20;border-radius:9px;padding:7px 10px;overflow-wrap:anywhere;max-width:100%}
+.court-tags span:first-child{color:#ffe49e}
+.court-summary-actions{display:flex;gap:10px;padding:17px 22px 22px;flex-wrap:wrap}
+.court-summary-actions button{flex:1 1 175px;min-width:0;min-height:54px;padding:12px 14px;font-size:14px;line-height:1.22}
+.court-summary-actions .court-select{background:linear-gradient(180deg,#ffe176,#dba43c);color:#171410;border:1px solid #fff0a9;box-shadow:inset 0 1px 0 #fff6}
+.court-summary-actions .court-cancel{background:linear-gradient(180deg,#bd244a,#86112f);color:#fff;border:1px solid #e34465}
+.court-summary-actions button:hover{filter:brightness(1.09)}
+.empty-caption{font-size:18px;color:#acb2c2}
+@media (max-width:900px){.courts{grid-template-columns:1fr}#courts .court-summary{min-height:240px}}
+@media (max-width:500px){.court-summary-top{padding:14px 15px;min-height:66px}.court-summary-content{padding:19px 16px 8px}.court-summary-actions{padding:13px 15px 18px}.court-summary-actions button{flex-basis:100%}.court-heading h3{font-size:23px}.court-status{font-size:11px;padding:7px 10px}.court-tags{margin-top:13px}.court-versus{font-size:22px}}
 </style></head><body><main>
 <header class="header"><img src="assets/escudo-campeador.png" alt="Escudo Campeador"><div><div class="eyebrow">Club Campeador · TEST</div><h1>LIVE <em>SCORE</em></h1></div><div class="right"><span id="connectionState">● Sin conectar</span><button class="secondary tiny" id="showConnection" type="button">⚙ Conexión</button></div></header>
 <div class="hero"><h2>Control de partidos</h2><p class="muted">Gestiona las dos pistas y elige qué encuentro se disputa. No modifica reservas ni resultados oficiales.</p></div>
@@ -22,9 +51,29 @@ function report(s){$('status').textContent=s}
 function assignReport(s,ok=false){const el=$('assignStatus');el.textContent=s;el.style.borderColor=ok?'#398857':'#be4552';el.style.background=ok?'#163324':'#371b25';el.scrollIntoView({behavior:'smooth',block:'nearest'});}function esc(s){return String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))}
 function url(){const s=$('api').value.trim().replace(/\/+$/,'');const u=new URL(s);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('URL HTTPS del Worker incorrecta');return s}
 async function call(path,opts={}){const res=await fetch(url()+path,{cache:'no-store',...opts});const data=await res.json().catch(()=>({ok:false,error:'Respuesta inesperada'}));if(!res.ok||data.ok===false){const err=Error(data.error||'HTTP '+res.status);err.status=res.status;err.data=data;throw err}return data}
-function courts(){if(!snapshot)return;$('courts').innerHTML=[1,2].map(n=>{const x=snapshot.courts?.[n],m=x?.model;if(!m)return'';return `<div class="card"><span class="tag">PISTA ${n} · ${esc(m.state)}</span><strong>${esc(m.a)} vs ${esc(m.b)}</strong><span>${esc(m.category)}</span><small>Revisión ${x.revision} · ${esc(m.format)}</small><button type="button" class="secondary tiny" onclick="document.getElementById('court').value='${n}';window.switchAdminTab('create');">Elegir esta pista</button>${m.state==='playing'?`<button type="button" class="danger tiny" data-cancel-court="${n}">✕ Cancelar partido y liberar pista</button>`:''}</div>`}).join('')}
+function courts(){
+ if(!snapshot)return;
+ $('courts').innerHTML=[1,2].map(n=>{
+  const x=snapshot.courts?.[n],m=x?.model;
+  if(!m)return `<section class="court-summary is-unknown"><div class="court-summary-top"><h3>PISTA ${n}</h3><span class="court-status">Sin datos</span></div></section>`;
+  const state=m.state||'ready';
+  const status=state==='playing'?'En juego':state==='finished'?'Finalizado':state==='ready'?'Preparado':state;
+  const safeState=['playing','finished','ready'].includes(state)?state:'other';
+  const a=String(m.a||'').trim(),b=String(m.b||'').trim();
+  const names=a&&b?`<div class="court-versus"><span>${esc(a)}</span><b>VS</b><span>${esc(b)}</span></div>`:'<p class="empty-caption">Sin encuentro asignado</p>';
+  const category=String(m.category||'PARTIDO DE PRUEBA').trim();
+  const fmt={best3:'Mejor de 3 sets',super:'2 sets + super TB',single:'1 set',short:'Sets cortos',two:'2 sets'}[m.format]||m.format||'—';
+  return `<section class="court-summary state-${safeState}" aria-label="Pista ${n}: ${esc(status)}">
+    <div class="court-summary-top"><div class="court-heading"><span class="court-glyph" aria-hidden="true">▤</span><h3>PISTA ${n}</h3></div><span class="court-status"><i aria-hidden="true"></i>${esc(status)}</span></div>
+    <div class="court-summary-content">${names}<div class="court-tags"><span>🎾 ${esc(category)}</span><span>${esc(fmt)}</span><span>Rev. ${esc(x?.revision??'—')}</span></div></div>
+    <div class="court-summary-actions"><button type="button" class="court-select" data-select-court="${n}">▶ Elegir esta pista</button>${state==='playing'?`<button type="button" class="court-cancel" data-cancel-court="${n}">✕ Cancelar y liberar pista</button>`:''}</div>
+    </section>`;
+ }).join('');
+}
 async function fetchCourts(){snapshot=await call('/api/state');courts();report('✓ Servidor disponible · ambas pistas consultadas')}
 $('courts').addEventListener('click',async e=>{
+ const selected=e.target.closest('[data-select-court]');
+ if(selected){$('court').value=selected.dataset.selectCourt;window.switchAdminTab('create');return;}
  const btn=e.target.closest('[data-cancel-court]');if(!btn)return;
  const n=Number(btn.dataset.cancelCourt);
  if(!token||token.length<28){report('Conecta con ADMIN_TOKEN para liberar una pista.');document.querySelector('#connectionBox').open=true;return;}

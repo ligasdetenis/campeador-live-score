@@ -28,7 +28,7 @@
   const ongoing=rooms.filter(x=>x.state==='live').length;
   const active=rooms.filter(x=>x.state!=='free').length;
   const el=byId('boards');if(!el)return;
-  if(!active){render('none')}else{el.className=active===1?'one':'';el.innerHTML=rooms.map(x=>board(x,x.state!=='free'&&active===1)).join('')}
+  if(!active){render('none')}else{const solo=active===1;el.className=solo?'one':'';el.dataset.otherCourt=solo?'PISTA '+(rooms.find(x=>x.state==='free')?.court||'')+' LIBRE':'';el.innerHTML=rooms.filter(x=>!solo||x.state!=='free').map(x=>board(x,solo)).join('')}
   const last=byId('lastSync');
   const timestamp=snapshot.serverTime?new Date(snapshot.serverTime):new Date(lastResponseAt);
   last.textContent=timestamp.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});last.dataset.fixed='1';
