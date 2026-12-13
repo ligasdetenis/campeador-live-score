@@ -19,7 +19,7 @@
   const winner=obj.winnerSide||(obj.state==='finished'&&results.a!==results.b?(results.a>results.b?'a':'b'):null);
   return {court:number,state:obj.state==='finished'?'finished':'live',category:obj.category||'PARTIDO DE PRUEBA',duration,
     set:Math.min(3,sets.length),players:['a','b'].map((side,i)=>({name:obj[side],initial:initials(obj[side]),
-     sub:obj.state==='finished'&&obj.retiredSide===side?(obj.outcome==='wo'?'WO':'RET'):(winner===side?'GANADOR':'JUGADOR '+(i+1)),winner:winner===side,
+     sub:obj.state==='finished'&&obj.retiredSide===side?(obj.outcome==='wo'?'WO':'RET'):(winner===side?'GANADOR':''),winner:winner===side,
      sets:sets.slice(0,3).map(s=>s.super?s[side]:s[side]),tb:sets.slice(0,3).map(s=>s.tb&&((s.a<s.b&&side==='a')||(s.b<s.a&&side==='b'))?Math.min(s.tb.a,s.tb.b):null)}))};
  }
  function repaint(){
@@ -27,6 +27,7 @@
   const rooms=[1,2].map(n=>drawCourt(n,snapshot.courts?.[String(n)]));
   const ongoing=rooms.filter(x=>x.state==='live').length;
   const active=rooms.filter(x=>x.state!=='free').length;
+  updateCompetitionBadge(rooms);
   const el=byId('boards');if(!el)return;
   if(!active){render('none')}else{const solo=active===1;el.className=solo?'one':'';el.dataset.otherCourt=solo?'PISTA '+(rooms.find(x=>x.state==='free')?.court||'')+' LIBRE':'';el.innerHTML=rooms.filter(x=>!solo||x.state!=='free').map(x=>board(x,solo)).join('')}
   const last=byId('lastSync');
