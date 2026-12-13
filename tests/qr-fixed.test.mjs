@@ -56,3 +56,19 @@ const result=await room.fetch(new Request('https://internal/internal/command',{m
 const listed=(await (await room.fetch(new Request('https://internal/internal/court/options'))).json()).friendlies;assert.equal(listed.some(f=>f.id===id),false);
 const rechoose=await post('/internal/court/start',{court:1,choice:'saved',id});assert.equal(rechoose.status,409);
 console.log('OK: 6-0 6-0, cierre confirmado, amistoso archivado y no seleccionable desde otro QR.');
+// Un encuentro asignado por administración en estado preparado debe poder iniciarse desde el QR fijo.
+const last=room.read(1);const readyModel=structuredClone(last.model);
+Object.assign(readyModel,{a:'Lucía Real',b:'Marcos Real',category:'LIGA TEST',source:'manual',fixtureId:'',format:'best3',state:'ready',startedAt:null,finishedAt:null,sets:[{a:0,b:0,tb:null}],history:[],updatedAt:new Date().toISOString(),lastSaveAt:null,outcome:'normal',retiredSide:null,winnerSide:null});
+delete readyModel.friendlyId;
+const assignment=await room.fetch(new Request('https://internal/internal/command',{method:'POST',headers:{'x-ct-internal-role':'admin','content-type':'application/json'},body:JSON.stringify({court:1,expectedRevision:last.revision,kind:'assign',opId:'assign_prepared_QR_777111',model:readyModel})}));
+assert.equal(assignment.status,200,JSON.stringify(await assignment.json()));
+const readyRevision=room.read(1).revision;
+assert.equal((await post('/internal/court/start',{court:1,choice:'prepared',expectedRevision:readyRevision-1})).status,409);
+const claimed=await post('/internal/court/start',{court:1,choice:'prepared',expectedRevision:readyRevision});
+assert.equal(claimed.status,200,JSON.stringify(claimed.data));
+assert.equal(claimed.data.model.state,'playing');
+assert.equal(claimed.data.model.a,'Lucía Real');
+assert.equal(claimed.data.model.b,'Marcos Real');
+assert.equal(claimed.data.model.format,'best3');
+assert.equal((await post('/internal/court/start',{court:1,choice:'prepared',expectedRevision:readyRevision})).status,409);
+console.log('OK: QR inicia partido preparado por admin, conserva jugadores/formato, valida revisión y evita dobles inicios.');

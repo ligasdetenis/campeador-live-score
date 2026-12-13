@@ -1,4 +1,4 @@
-// CAMPEADOR LIVE SCORE · v0.7.5 liberar partido preparado o en juego
+// CAMPEADOR LIVE SCORE · v0.7.8 iniciar partido preparado desde QR fijo
 // Worker y Durable Object completamente independientes de la liga existente.
 import { DurableObject } from 'cloudflare:workers';
 
@@ -164,6 +164,32 @@ export class CourtScoreRoom extends DurableObject {
    if(![1,2].includes(court))return respond({ok:false,error:'Pista incorrecta'},400);
    const old=this.read(court);
    if(old.model.state==='playing')return respond({ok:false,error:'Esta pista ya tiene un partido en juego. No se puede sustituir.',code:'OCCUPIED'},409);
+   // Un partido asignado por Administración en estado 'ready' se inicia desde el QR fijo.
+   // No reemplazamos los datos elegidos por Administración: solo se adquiere el control temporal.
+   if(v.choice==='prepared'){
+    const m=old.model;
+    if(m.state!=='ready'||m.a==='PISTA DISPONIBLE'||m.category==='PARTIDO DE PRUEBA'||!m.a||!m.b)
+     return respond({ok:false,error:'No hay ningún encuentro preparado en esta pista.'},409);
+    if(v.expectedRevision!==old.revision)return respond({ok:false,error:'El encuentro preparado ha cambiado. Actualiza el QR e inténtalo de nuevo.',code:'CONFLICT'},409);
+    const other=this.read(court===1?2:1).model;
+    if(m.fixtureId&&other.state==='playing'&&other.fixtureId===m.fixtureId)
+     return respond({ok:false,error:'Ese enfrentamiento ya está en juego en la otra pista.'},409);
+    const now=new Date().toISOString(),token=secureCode(),tokenHash=await guestHex(token),expires=Date.now()+4*60*60*1000;
+    const model={...m,state:'playing',startedAt:now,finishedAt:null,updatedAt:now,lastSaveAt:now,history:[]};
+    const error=validateModel(model,court);if(error)return respond({ok:false,error},400);
+    const revision=old.revision+1;
+    this.ctx.storage.transactionSync(()=>{
+     const latest=this.read(court);
+     if(latest.revision!==old.revision||latest.model.state!=='ready')throw Error('El partido ha cambiado antes de iniciarse');
+     this.sql.exec('UPDATE guest_generation SET generation=generation+1 WHERE court=?',court);
+     this.sql.exec('DELETE FROM guest_invites WHERE court=?',court);
+     this.sql.exec('DELETE FROM guest_sessions WHERE court=?',court);
+     this.sql.exec('UPDATE courts SET rev=?,payload=? WHERE court=? AND rev=?',revision,JSON.stringify(model),court,old.revision);
+     this.sql.exec('INSERT INTO guest_sessions(token_hash,court,generation,expires) VALUES(?,?,?,?)',tokenHash,court,this.generation(court),expires);
+    });
+    this.broadcast({ok:true,courts:{[String(court)]:{revision,model}},serverTime:now});
+    return respond({ok:true,court,token,expiresAt:new Date(expires).toISOString(),revision,model});
+   }
    let a='',b='',category='',format='',source='',fixtureId='',friendlyId='';
    if(v.choice==='saved'){
     const f=this.sql.exec('SELECT id,a,b,category,format FROM friendlies WHERE id=?',clean(v.id)).toArray()[0];
@@ -300,7 +326,7 @@ export default {
   if(origin&&!allow)return respond({ok:false,error:'Origen no autorizado'},403);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:allow||{}});
   const id=env.SCORE_ROOM.idFromName('CT_CAMPEADOR_SCORE_FASE3_TEST'),stub=env.SCORE_ROOM.get(id);
-  if(url.pathname==='/api/health')return respond({ok:true,service:'campeador-live-score-v0.7.5',scope:'independent-test'},200,allow||{});
+  if(url.pathname==='/api/health')return respond({ok:true,service:'campeador-live-score-v0.7.8',scope:'independent-test'},200,allow||{});
   if(url.pathname==='/api/state'&&request.method==='GET'){
    const result=await stub.fetch('https://internal/internal/state');return new Response(result.body,{status:result.status,headers:{...JSON_HEADERS,...(allow||{})}});
   }
