@@ -31,7 +31,7 @@ main{max-width:1380px}
 .empty-caption{font-size:18px;color:#acb2c2}
 @media (max-width:900px){.courts{grid-template-columns:1fr}#courts .court-summary{min-height:240px}}
 @media (max-width:500px){.court-summary-top{padding:14px 15px;min-height:66px}.court-summary-content{padding:19px 16px 8px}.court-summary-actions{padding:13px 15px 18px}.court-summary-actions button{flex-basis:100%}.court-heading h3{font-size:23px}.court-status{font-size:11px;padding:7px 10px}.court-tags{margin-top:13px}.court-versus{font-size:22px}}
-.remember-access{display:flex;align-items:flex-start;gap:12px;margin:14px 0;padding:14px 16px;border:1px solid #484550;border-radius:12px;background:#ffffff09;cursor:pointer}.remember-access input{width:24px;height:24px;min-width:24px;margin-top:3px;accent-color:#ffd23d}.remember-access span{display:flex;flex-direction:column;gap:3px}.remember-access b{font-size:15px}.remember-access small{color:#c3c4cf;line-height:1.45;font-size:12px}</style></head><body><main>
+.court-action-message{flex-basis:100%;margin:1px 0 0;padding:12px;border-radius:10px;font-size:13px;font-weight:650;line-height:1.45;color:#fff;background:#4b2028;border:1px solid #9a4656}.court-action-message[data-kind="success"]{background:#173928;border-color:#40875c}.court-action-message[data-kind="working"],.court-action-message[data-kind="neutral"]{background:#302d37;border-color:#74717b}.remember-access{display:flex;align-items:flex-start;gap:12px;margin:14px 0;padding:14px 16px;border:1px solid #484550;border-radius:12px;background:#ffffff09;cursor:pointer}.remember-access input{width:24px;height:24px;min-width:24px;margin-top:3px;accent-color:#ffd23d}.remember-access span{display:flex;flex-direction:column;gap:3px}.remember-access b{font-size:15px}.remember-access small{color:#c3c4cf;line-height:1.45;font-size:12px}</style></head><body><main>
 <header class="header"><img src="assets/escudo-campeador.png" alt="Escudo Campeador"><div><div class="eyebrow">Club Campeador · TEST</div><h1>LIVE <em>SCORE</em></h1></div><div class="right"><span id="connectionState">● Sin conectar</span><button class="secondary tiny" id="showConnection" type="button">⚙ Conexión</button></div></header>
 <div class="hero"><h2>Control de partidos</h2><p class="muted">Gestiona las dos pistas y elige qué encuentro se disputa. No modifica reservas ni resultados oficiales.</p></div>
 <details class="config" id="connectionBox" open><summary>Conectar con Cloudflare · Solo administración</summary><div class="inner"><div class="grid"><div><label for="api">URL del Worker LIVE SCORE</label><input id="api" type="url" autocomplete="url" placeholder="https://ct-campeador-score-test...workers.dev"></div><div><label for="token">Contraseña de administración (ADMIN_TOKEN)</label><input id="token" type="password" autocomplete="off" placeholder="Credencial privada del administrador"></div></div><div class="actions"><button id="connect" type="button">Conectar y actualizar pistas</button><button class="secondary" id="clear" type="button">Olvidar contraseña</button></div><label class="remember-access" for="rememberAdmin"><input id="rememberAdmin" type="checkbox"><span><b>Recordar acceso en este dispositivo</b><small>Solo en tu ordenador o móvil personal. En equipos compartidos, déjalo desmarcado. Se conservará localmente hasta pulsar «Olvidar contraseña».</small></span></label><div id="status" class="status item" role="status" aria-live="polite">Introduce la URL del Worker y tu clave ADMIN_TOKEN para consultar las pistas.</div></div></details>
@@ -43,7 +43,7 @@ main{max-width:1380px}
 <section data-panel="saved" class="box" role="tabpanel" hidden><div class="step">Elegir sin volver a escribir</div><h2>Amistosos guardados</h2><p class="muted">Selecciona uno de los encuentros disponibles y pulsa «Elegir». Después indicas la pista y lo asignas desde el formulario.</p><label for="friendlies">Encuentros disponibles</label><select id="friendlies"><option value="">— Selecciona un amistoso guardado —</option></select><div class="actions"><button id="loadFriendly" type="button">Elegir amistoso</button><button id="refreshFriendlies" type="button" class="secondary">↻ Actualizar lista</button><button id="deleteFriendly" type="button" class="danger">Eliminar de la lista</button></div><div id="friendlyStatus" class="status item" role="status" aria-live="polite">Conecta con Cloudflare para consultar la lista.</div></section>
 <section data-panel="league" class="box" role="tabpanel" hidden><div class="step">Consulta informativa</div><h2>Partidos de liga de hoy</h2><div class="notice">Esta consulta no funciona todavía hasta integrar el acceso privado con la API de la liga. No conectes esa API de producción antes de la jornada.</div><p class="muted">Cuando esté disponible, mostrará solo partidos del día con reserva, sin restringir por hora ni pista.</p><div class="actions"><button id="today" type="button">↻ Consultar partidos oficiales de hoy</button></div><div id="todayState" class="muted item">Consulta privada de solo lectura pendiente de activar.</div><details class="config item"><summary>Importar archivo JSON manual (opcional)</summary><div class="inner"><label for="file">Archivo JSON</label><input id="file" type="file" accept=".json,application/json"><div id="count" class="muted item">Sin catálogo importado.</div></div></details><label for="filter">Buscar por jugador o categoría</label><input id="filter" placeholder="Nombre, categoría..."><label for="fixture">Encuentro para seleccionar</label><select id="fixture"><option value="">— Selecciona un encuentro —</option></select><p class="muted">Al elegir un encuentro se rellenará «Nuevo encuentro» sin asignarlo automáticamente.</p></section>
 <section data-panel="settings" class="box" role="tabpanel" hidden><div class="step">Accesos a pista</div><h2>Códigos QR</h2><div class="soft"><h3 style="margin-top:0">QR permanentes (recomendado)</h3><p class="muted">Un QR fijo en cada pista. Los jugadores eligen el partido desde sus móviles; no necesitan ADMIN_TOKEN.</p><p><a href="qr-fijos.html">Generar e imprimir los dos QR fijos</a></p></div><details class="config item"><summary>Opciones avanzadas: QR temporal por partido</summary><div class="inner"><p class="muted">Método alternativo anterior: genera una invitación de un solo uso para un encuentro ya iniciado.</p><label for="qrCourt">Pista</label><select id="qrCourt"><option value="1">Pista 1</option><option value="2">Pista 2</option></select><div class="actions"><button id="makeQr" type="button">Generar QR temporal</button><button id="revokeQr" type="button" class="danger">Revocar accesos temporales</button></div><div id="qrStatus" class="status item" role="status">Sin QR generado</div><div id="qrOutput" class="item" style="background:#fff;color:#16161a;padding:15px;border-radius:12px;max-width:330px;display:none;text-align:center"></div><div class="item"><a id="guestLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir enlace de invitación</a></div></div></details><div class="soft"><p class="muted">Esta aplicación es un entorno independiente de pruebas. No modifica reservas ni clasificaciones de Campeador.</p><p><a href="setup.html">Configuración de tablets y televisión</a></p></div></section>
-<footer class="muted foot">CAMPEADOR LIVE SCORE · Panel de control simplificado · TEST</footer>
+<footer class="muted foot">CAMPEADOR LIVE SCORE · Administración V0.7.7 · TEST</footer>
 <script src="match-catalog.js"></script><script src="qr-local.js"></script><script>
 
 (()=>{'use strict';const $=id=>document.getElementById(id);const apiKey='ct-score-v0.5-api',rememberKey='ct-score-v0.7.6-admin-remember';let catalog=[],snapshot=null,token='',friendlies=[];$('api').value=localStorage.getItem(apiKey)||'';
@@ -75,23 +75,49 @@ function courts(){
  }).join('');
 }
 async function fetchCourts(){snapshot=await call('/api/state');courts();report('✓ Servidor disponible · ambas pistas consultadas')}
+let cancelBusy=false;
+function courtActionMessage(n,message,kind='error'){
+ const host=document.querySelector(`#courts .court-summary[aria-label^="Pista ${n}:"] .court-summary-actions`);
+ if(!host){report(message);return;}
+ let node=host.querySelector('.court-action-message');
+ if(!node){node=document.createElement('p');node.className='court-action-message';node.setAttribute('role','status');node.setAttribute('aria-live','polite');host.appendChild(node);}
+ node.textContent=message;
+ node.dataset.kind=kind;
+}
 $('courts').addEventListener('click',async e=>{
  const selected=e.target.closest('[data-select-court]');
  if(selected){$('court').value=selected.dataset.selectCourt;window.switchAdminTab('create');return;}
- const btn=e.target.closest('[data-cancel-court]');if(!btn)return;
+ const btn=e.target.closest('[data-cancel-court]');if(!btn||cancelBusy)return;
  const n=Number(btn.dataset.cancelCourt);
- if(!token||token.length<28){report('Conecta con ADMIN_TOKEN para liberar una pista.');document.querySelector('#connectionBox').open=true;return;}
+ if(!token||token.length<28){courtActionMessage(n,'Debes conectar con la contraseña de administración.');document.querySelector('#connectionBox').open=true;document.querySelector('#connectionBox').scrollIntoView({behavior:'smooth'});return;}
+ const previouslyDisabled=btn.disabled;
+ cancelBusy=true;btn.disabled=true;
  try{
-  await fetchCourts();const active=snapshot.courts[n];
-  if(!['playing','ready'].includes(active.model.state)||active.model.a==='PISTA DISPONIBLE'){report('La Pista '+n+' ya está libre.');return;}
-  const name=active.model.a+' vs '+active.model.b;
+  // Leer revisión fresca sin reconstruir el DOM: la tarjeta y el mensaje siguen visibles.
+  courtActionMessage(n,'Comprobando el encuentro…','working');
+  const latest=await call('/api/state');
+  const active=latest.courts?.[n];
+  if(!active?.model)throw Error('No se pudo consultar la pista.');
+  if(!['playing','ready'].includes(active.model.state)||active.model.a==='PISTA DISPONIBLE'){
+   snapshot=latest;courts();courtActionMessage(n,'Esta pista ya estaba libre. Pulsa Actualizar.','success');return;
+  }
   const prepared=active.model.state==='ready';
-  if(!confirm((prepared?'¿QUITAR ESTE PARTIDO PREPARADO?':'¿CANCELAR ESTE PARTIDO EN JUEGO?')+'\n\nPISTA '+n+'\n'+name+'\n\nLa pista quedará libre y la televisión se actualizará. El encuentro se conservará en el historial de cancelaciones.\n'+(prepared?'Si pertenece a la lista de amistosos, seguirá disponible para jugarlo después.':'Se revocarán los accesos del móvil y el amistoso iniciado dejará de estar disponible.')+'\nNo se enviará ningún resultado a la liga.'))return;
-  btn.disabled=true;
-  await call('/api/admin/cancel',{method:'POST',headers:{'content-type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({court:n,expectedRevision:active.revision,confirm:true})});
-  await fetchCourts();await fetchFriendlies();
-  report('✓ Partido retirado. Pista '+n+' disponible; marcador actualizado en TV.');
- }catch(err){report('No se pudo liberar Pista '+n+': '+err.message);await fetchCourts().catch(()=>{});}finally{btn.disabled=false;}
+  const title=prepared?'QUITAR PARTIDO PREPARADO':'CANCELAR PARTIDO EN JUEGO';
+  const details=`Pista ${n}: ${active.model.a} vs ${active.model.b}`;
+  const ok=window.confirm(`${title}\n\n${details}\n\nLa pista quedará libre y la TV se actualizará. Esta operación no modifica la liga oficial. ¿Confirmas?`);
+  if(!ok){courtActionMessage(n,'Cancelación descartada. No se ha modificado la pista.','neutral');return;}
+  courtActionMessage(n,'Liberando pista en Cloudflare…','working');
+  const result=await call('/api/admin/cancel',{method:'POST',headers:{'content-type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({court:n,expectedRevision:active.revision,confirm:true})});
+  if(result.cancelled!==true)throw Error('El servidor no confirmó la liberación.');
+  await fetchCourts();
+  courtActionMessage(n,`✓ Pista ${n} liberada. Se ha actualizado el marcador.`, 'success');
+  await fetchFriendlies().catch(()=>{});
+  report(`✓ Pista ${n} liberada correctamente.`);
+ }catch(err){
+  const msg=`No se pudo liberar Pista ${n}: ${err.message}`;
+  courtActionMessage(n,msg,'error');report(msg);
+  // No ocultar la causa del error al refrescar automáticamente el panel.
+ }finally{cancelBusy=false;if(btn.isConnected)btn.disabled=previouslyDisabled;}
 });
 
 async function checkVersion(){const h=await call('/api/health');if(!['v0.7.5'].some(v=>String(h.service||'').includes(v)))throw Error('El Worker sigue en '+String(h.service||'versión desconocida')+'. Ejecuta el despliegue del Worker V0.7.5 para poder gestionar encuentros.');return h;}
