@@ -120,7 +120,16 @@ $('courts').addEventListener('click',async e=>{
  }finally{cancelBusy=false;if(btn.isConnected)btn.disabled=previouslyDisabled;}
 });
 
-async function checkVersion(){const h=await call('/api/health');if(!['v0.7.5'].some(v=>String(h.service||'').includes(v)))throw Error('El Worker sigue en '+String(h.service||'versión desconocida')+'. Ejecuta el despliegue del Worker V0.7.5 para poder gestionar encuentros.');return h;}
+async function checkVersion(){
+ const h=await call('/api/health');
+ const service=String(h.service||'');
+ const match=/^campeador-live-score-v(\d+)\.(\d+)\.(\d+)$/.exec(service);
+ if(!h.ok || !match)throw Error('El servidor no ha devuelto una versión reconocida de LIVE SCORE ('+(service||'sin identificar')+'). Comprueba la URL del Worker.');
+ const version=match.slice(1).map(Number);
+ const compatible=version[0]>0||(version[0]===0&&(version[1]>7||(version[1]===7&&version[2]>=5)));
+ if(!compatible)throw Error('El Worker '+service+' es anterior a la V0.7.5 necesaria para administrar encuentros.');
+ return h;
+}
 let connecting=false;
 async function connectAdmin(){if(connecting)return;connecting=true;const btn=$('connect');btn.disabled=true;token=$('token').value.trim();try{
  if(token.length<28)throw Error('Credencial ADMIN_TOKEN obligatoria de 28 caracteres o más');
